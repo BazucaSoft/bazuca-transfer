@@ -1,6 +1,6 @@
 # Bazuca Transfer
 
-A fast, native two-pane FTP and SFTP client for macOS.
+A native two-pane FTP, FTPS and SFTP client for macOS.
 
 ## Features
 
