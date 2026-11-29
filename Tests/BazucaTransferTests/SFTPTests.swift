@@ -2,8 +2,8 @@ import XCTest
 @testable import BazucaTransfer
 
 /// Runs against local test servers when the environment provides them:
-///   CT_SFTP_PORT  asyncssh, user test / password secret
-///   CT_SSHD_PORT + CT_SSHD_KEY  OpenSSH sshd, current user + private key
+///   BT_SFTP_PORT  asyncssh, user test / password secret
+///   BT_SSHD_PORT + BT_SSHD_KEY  OpenSSH sshd, current user + private key
 final class SFTPIntegrationTests: XCTestCase {
     private func connect(_ config: ServerConfig, password: String) throws -> SFTPConnection {
         let conn = SFTPConnection(config: config, password: password, label: "test")
@@ -18,8 +18,8 @@ final class SFTPIntegrationTests: XCTestCase {
     }
 
     func testPasswordRoundTrip() throws {
-        guard let port = ProcessInfo.processInfo.environment["CT_SFTP_PORT"].flatMap(Int.init) else {
-            throw XCTSkip("CT_SFTP_PORT not set")
+        guard let port = ProcessInfo.processInfo.environment["BT_SFTP_PORT"].flatMap(Int.init) else {
+            throw XCTSkip("BT_SFTP_PORT not set")
         }
         var config = ServerConfig(nickname: "sftp", proto: .sftp, host: "127.0.0.1", port: port, username: "test")
         config.initialPath = ""
@@ -67,8 +67,8 @@ final class SFTPIntegrationTests: XCTestCase {
 
     func testKeyAuthAgainstOpenSSH() throws {
         let env = ProcessInfo.processInfo.environment
-        guard let port = env["CT_SSHD_PORT"].flatMap(Int.init), let key = env["CT_SSHD_KEY"] else {
-            throw XCTSkip("CT_SSHD_PORT not set")
+        guard let port = env["BT_SSHD_PORT"].flatMap(Int.init), let key = env["BT_SSHD_KEY"] else {
+            throw XCTSkip("BT_SSHD_PORT not set")
         }
         var config = ServerConfig(nickname: "sshd", proto: .sftp, host: "127.0.0.1", port: port, username: NSUserName())
         config.initialPath = ""

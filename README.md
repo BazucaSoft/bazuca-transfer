@@ -31,14 +31,14 @@ Requires Xcode (for `actool`) and Homebrew's OpenSSL, which is linked statically
 ```sh
 brew install openssl@3
 make            # builds and installs /Applications/Bazuca Transfer.app
-make test       # unit tests (the server tests run when CT_FTP_PORT / CT_SFTP_PORT point to local test servers)
+make test       # unit tests (the server tests run when BT_FTP_PORT / BT_SFTP_PORT point to local test servers)
 ```
 
 Optional `local.mk` (ignored by git), for example `SIGN = Apple Development` to sign with your certificate.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). © 2026 Bazuca Soft.
+MIT — see [LICENSE](LICENSE). © 2026 Francisco Pedroso (Bazuca Soft).
 
 Includes [libssh2](https://libssh2.org) 1.11.1 (BSD, see `Sources/CSSH2/libssh2/COPYING`); release builds link
 [OpenSSL](https://www.openssl.org) (Apache License 2.0) and the system curl.

@@ -42,11 +42,11 @@ final class ListingParserTests: XCTestCase {
     }
 }
 
-/// Runs against a real server when CT_FTP_PORT is set (local pyftpdlib, user test/secret).
+/// Runs against a real server when BT_FTP_PORT is set (local pyftpdlib, user test/secret).
 final class FTPIntegrationTests: XCTestCase {
     func testRoundTrip() throws {
-        guard let port = ProcessInfo.processInfo.environment["CT_FTP_PORT"].flatMap(Int.init) else {
-            throw XCTSkip("CT_FTP_PORT not set")
+        guard let port = ProcessInfo.processInfo.environment["BT_FTP_PORT"].flatMap(Int.init) else {
+            throw XCTSkip("BT_FTP_PORT not set")
         }
         let config = ServerConfig(nickname: "test", host: "127.0.0.1", port: port, username: "test")
         let conn = FTPConnection(config: config, password: "secret", label: "test")
@@ -88,8 +88,8 @@ final class FTPIntegrationTests: XCTestCase {
     }
 
     func testFolderTransferJobs() throws {
-        guard let port = ProcessInfo.processInfo.environment["CT_FTP_PORT"].flatMap(Int.init) else {
-            throw XCTSkip("CT_FTP_PORT not set")
+        guard let port = ProcessInfo.processInfo.environment["BT_FTP_PORT"].flatMap(Int.init) else {
+            throw XCTSkip("BT_FTP_PORT not set")
         }
         let config = ServerConfig(nickname: "test", host: "127.0.0.1", port: port, username: "test")
         let conn = FTPConnection(config: config, password: "secret", label: "jobs")

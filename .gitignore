@@ -2,3 +2,4 @@ local.mk
 .build/
 build.noindex/
 .swiftpm/
+*.zip

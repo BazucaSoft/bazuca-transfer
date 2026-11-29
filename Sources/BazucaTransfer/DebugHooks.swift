@@ -2,28 +2,28 @@
 import AppKit
 
 /// Development helpers driven by environment variables (debug builds only):
-///   CT_DEBUG_SERVER=host:port:user:password  connect the right pane (not saved)
-///   CT_DEBUG_PATH=/some/dir                   navigate the right pane there
-///   CT_DEBUG_SELECT=name                      select an item in the last column / list
-///   CT_DEBUG_VIEW=list|columns                view mode for both panes
-///   CT_DEBUG_EXPAND=name / CT_DEBUG_INSPECTOR=1 / CT_DEBUG_QUICK=1 / CT_DEBUG_ACTIVE=left|right
-///   CT_DEBUG_RIGHT_LOCAL=1                    show this Mac in the right pane
-///   CT_DEBUG_CONNECTING=1 / CT_DEBUG_RENAME=1 / CT_DEBUG_HUD=1   show those states
-///   CT_DEBUG_CLICK=x,y                        click there (points from the window's top left) first
-///   CT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks)
-///   CT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
+///   BT_DEBUG_SERVER=host:port:user:password  connect the right pane (not saved)
+///   BT_DEBUG_PATH=/some/dir                   navigate the right pane there
+///   BT_DEBUG_SELECT=name                      select an item in the last column / list
+///   BT_DEBUG_VIEW=list|columns                view mode for both panes
+///   BT_DEBUG_EXPAND=name / BT_DEBUG_INSPECTOR=1 / BT_DEBUG_QUICK=1 / BT_DEBUG_ACTIVE=left|right
+///   BT_DEBUG_RIGHT_LOCAL=1                    show this Mac in the right pane
+///   BT_DEBUG_CONNECTING=1 / BT_DEBUG_RENAME=1 / BT_DEBUG_HUD=1   show those states
+///   BT_DEBUG_CLICK=x,y                        click there (points from the window's top left) first
+///   BT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks)
+///   BT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
 @MainActor
 enum DebugHooks {
     static func run(_ app: AppModel) async {
         let env = ProcessInfo.processInfo.environment
-        if let view = env["CT_DEBUG_VIEW"].flatMap(ViewMode.init(rawValue:)) {
+        if let view = env["BT_DEBUG_VIEW"].flatMap(ViewMode.init(rawValue:)) {
             app.left.viewMode = view; app.right.viewMode = view
         }
-        if let layout = env["CT_DEBUG_LAYOUT"].flatMap(PaneLayout.init(rawValue:)) { app.layout = layout }
-        if let servers = env["CT_DEBUG_SERVERS"].flatMap(AppSettings.ServersLayout.init(rawValue:)) {
+        if let layout = env["BT_DEBUG_LAYOUT"].flatMap(PaneLayout.init(rawValue:)) { app.layout = layout }
+        if let servers = env["BT_DEBUG_SERVERS"].flatMap(AppSettings.ServersLayout.init(rawValue:)) {
             AppSettings.shared.serversLayout = servers
         }
-        if let spec = env["CT_DEBUG_SERVER"] {
+        if let spec = env["BT_DEBUG_SERVER"] {
             // [sftp:]host:port:user:password
             var p = spec.split(separator: ":").map(String.init)
             let sftp = p.first == "sftp"
@@ -38,22 +38,22 @@ enum DebugHooks {
                 KnownHosts.trust(info)
                 try? await session.connect()
             } catch {}
-            app.right.setSource(session, path: env["CT_DEBUG_PATH"])
-            if env["CT_DEBUG_QUICK"] != nil { app.right.setSource(nil); app.right.browserTab = .quickConnect }
+            app.right.setSource(session, path: env["BT_DEBUG_PATH"])
+            if env["BT_DEBUG_QUICK"] != nil { app.right.setSource(nil); app.right.browserTab = .quickConnect }
         }
-        if env["CT_DEBUG_RIGHT_LOCAL"] != nil { app.right.setSource(app.local, path: env["CT_DEBUG_PATH"]) }
-        app.showInspector = env["CT_DEBUG_INSPECTOR"] != nil
-        if let size = env["CT_DEBUG_SIZE"]?.split(separator: ",").compactMap({ Double($0) }), size.count == 2 {
+        if env["BT_DEBUG_RIGHT_LOCAL"] != nil { app.right.setSource(app.local, path: env["BT_DEBUG_PATH"]) }
+        app.showInspector = env["BT_DEBUG_INSPECTOR"] != nil
+        if let size = env["BT_DEBUG_SIZE"]?.split(separator: ",").compactMap({ Double($0) }), size.count == 2 {
             NSApp.windows.first(where: { $0.isVisible })?.setContentSize(NSSize(width: size[0], height: size[1]))
         }
-        if let side = env["CT_DEBUG_ACTIVE"] { app.activeSide = side == "left" ? .left : .right }
+        if let side = env["BT_DEBUG_ACTIVE"] { app.activeSide = side == "left" ? .left : .right }
         try? await Task.sleep(for: .seconds(1.5))
-        if let name = env["CT_DEBUG_EXPAND"], let item = app.right.items.first(where: { $0.name == name }) {
+        if let name = env["BT_DEBUG_EXPAND"], let item = app.right.items.first(where: { $0.name == name }) {
             app.right.toggleExpanded(item)
             try? await Task.sleep(for: .seconds(0.8))
         }
-        // CT_DEBUG_SELECT=a/b/c clicks a, then b in the next column, then c.
-        for name in (env["CT_DEBUG_SELECT"] ?? "").split(separator: "/").map(String.init) {
+        // BT_DEBUG_SELECT=a/b/c clicks a, then b in the next column, then c.
+        for name in (env["BT_DEBUG_SELECT"] ?? "").split(separator: "/").map(String.init) {
             let pane = app.right
             if pane.viewMode == .columns, let column = pane.columns.last,
                let item = column.items.first(where: { $0.name == name }) {
@@ -63,25 +63,25 @@ enum DebugHooks {
             }
             try? await Task.sleep(for: .seconds(0.8))
         }
-        if env["CT_DEBUG_FOCUS_TABLE"] != nil, let window = NSApp.windows.first(where: { $0.isVisible }),
+        if env["BT_DEBUG_FOCUS_TABLE"] != nil, let window = NSApp.windows.first(where: { $0.isVisible }),
            let table = Self.tables(in: window.contentView).max(by: { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }) {
             window.makeFirstResponder(table)
         }
-        if env["CT_DEBUG_RENAME"] != nil, let item = app.right.selectedItems.first {
+        if env["BT_DEBUG_RENAME"] != nil, let item = app.right.selectedItems.first {
             app.right.renamingPath = item.path
         }
-        if env["CT_DEBUG_CONNECTING"] != nil, let server = app.store.servers.first {
+        if env["BT_DEBUG_CONNECTING"] != nil, let server = app.store.servers.first {
             let attempt = ConnectAttempt(server: server)
             attempt.phase = .connecting
             app.left.connecting = attempt
         }
-        if env["CT_DEBUG_HUD"] != nil {
+        if env["BT_DEBUG_HUD"] != nil {
             let operation = FileOperation(verb: "Deleting", symbol: "trash", names: ["a", "b", "c", "d"], doneText: "")
             operation.completed = 1
             app.debugShow(operation)
             app.showToast(Toast(symbol: "checkmark.circle.fill", text: "Uploaded 3 items"))
         }
-        if let spec = env["CT_DEBUG_CLICK"], let window = NSApp.windows.first(where: { $0.isVisible }) {
+        if let spec = env["BT_DEBUG_CLICK"], let window = NSApp.windows.first(where: { $0.isVisible }) {
             let xy = spec.split(separator: ",").compactMap { Double($0) }
             let point = NSPoint(x: xy[0], y: window.frame.height - xy[1])
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -93,20 +93,20 @@ enum DebugHooks {
             }
             try? await Task.sleep(for: .seconds(0.5))
         }
-        for token in (env["CT_DEBUG_KEYS"] ?? "").split(separator: ",").map(String.init) {
+        for token in (env["BT_DEBUG_KEYS"] ?? "").split(separator: ",").map(String.init) {
             try? await Task.sleep(for: .seconds(0.6))
             if token == "NEWFOLDER" { app.createFolder(in: app.activePane) } else { type(token) }
         }
         let main = NSApp.windows.first(where: { $0.isVisible })
-        if env["CT_DEBUG_SETTINGS"] != nil {
+        if env["BT_DEBUG_SETTINGS"] != nil {
             if let menu = NSApp.mainMenu?.items.first?.submenu,
                let index = menu.items.firstIndex(where: { $0.keyEquivalent == "," }) {
                 menu.performActionForItem(at: index)
             }
         }
         try? await Task.sleep(for: .seconds(1.2))
-        let target = env["CT_DEBUG_SETTINGS"] != nil ? NSApp.windows.first(where: { $0.isVisible && $0 !== main }) : main
-        guard let out = env["CT_SNAPSHOT"], let view = target?.contentView?.superview else { return }
+        let target = env["BT_DEBUG_SETTINGS"] != nil ? NSApp.windows.first(where: { $0.isVisible && $0 !== main }) : main
+        guard let out = env["BT_SNAPSHOT"], let view = target?.contentView?.superview else { return }
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
