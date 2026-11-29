@@ -1,0 +1,197 @@
+import AppKit
+import SwiftUI
+
+@main
+struct BazucaTransferApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        WindowGroup(id: "browser") {
+            WindowRoot()
+        }
+        .windowToolbarStyle(.unified(showsTitle: true))
+        .defaultSize(width: 1280, height: 780)
+        .commands { AppCommands() }
+
+        Settings {
+            SettingsView()
+                .preferredColorScheme(Theme.current.colorScheme)
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Needed when launched as a bare executable (swift run).
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        NSWindow.allowsAutomaticWindowTabbing = true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+extension FocusedValues {
+    @Entry var appModel: AppModel?
+}
+
+/// One browser window (or tab): two panes plus the optional inspector.
+struct WindowRoot: View {
+    @State private var app = AppModel()
+
+    var body: some View {
+        ContentView()
+            .environment(app)
+            .focusedSceneValue(\.appModel, app)
+            // Small enough to tile to half (or a quarter) of a laptop screen.
+            .frame(minWidth: 600, minHeight: 400)
+    }
+}
+
+struct ContentView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        @Bindable var app = app
+        panes
+            .overlay(alignment: .bottom) { ActivityHUD().padding(.bottom, 34) }
+            .background(Theme.chrome.ignoresSafeArea())
+            .tint(Theme.accent)
+            .preferredColorScheme(Theme.current.colorScheme)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            .navigationTitle(app.windowTitle)
+            .inspector(isPresented: $app.showInspector) {
+                InspectorView()
+                    .inspectorColumnWidth(min: 250, ideal: 280, max: 380)
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Picker("Layout", selection: $app.layout) {
+                        ForEach(PaneLayout.allCases, id: \.self) { layout in
+                            Label(layout.title, systemImage: layout.symbol).tag(layout)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelStyle(.iconOnly)
+                    .help("Show one pane or both")
+                }
+                ToolbarSpacer(.fixed)
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if app.canSendBetweenPanes {
+                        let downloading = app.activePane.remote != nil
+                        Button {
+                            app.sendToOtherPane(app.activePane.selectedItems, from: app.activePane)
+                        } label: {
+                            Label(downloading ? "Download" : "Upload",
+                                  systemImage: downloading ? "arrow.down.circle" : "arrow.up.circle")
+                        }
+                        .help(downloading ? "Download Selection" : "Upload Selection")
+                        .disabled(app.activePane.selectedItems.isEmpty)
+                    }
+                    ActivityToolbarButton()
+                    Button {
+                        app.showInspector.toggle()
+                    } label: {
+                        Label("Inspector", systemImage: "info.circle")
+                            .foregroundStyle(.orange)
+                    }
+                    .help("Show Inspector")
+                }
+            }
+            .searchable(text: Binding(get: { app.activePane.filter }, set: { app.activePane.filter = $0 }),
+                        placement: .toolbar,
+                        prompt: app.activePane.remote != nil ? "Remote" : "Local")
+        .sheet(item: $app.editingServer) { server in ServerEditor(server: server) }
+        .sheet(item: $app.passwordRequest) { request in PasswordSheet(request: request) }
+        .sheet(item: $app.goToFolder) { request in
+            NameSheet(title: "Go to Folder", action: "Go", name: app.pane(request.side).path) { path in
+                app.pane(request.side).navigate(to: path)
+            }
+        }
+        .alert(item: $app.alert) { alert in
+            Alert(title: Text(alert.title), message: Text(alert.message))
+        }
+        .onChange(of: scenePhase) { app.rememberLocalPath() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            app.rememberLocalPath()
+        }
+        #if DEBUG
+        .task { await DebugHooks.run(app) }
+        #endif
+    }
+}
+
+extension ContentView {
+    @ViewBuilder fileprivate var panes: some View {
+        switch app.layout {
+        case .left: PaneView(pane: app.left)
+        case .right: PaneView(pane: app.right)
+        case .both:
+            HSplitView {
+                PaneView(pane: app.left).frame(minWidth: 280)
+                PaneView(pane: app.right).frame(minWidth: 280)
+            }
+        }
+    }
+}
+
+struct AppCommands: Commands {
+    @FocusedValue(\.appModel) private var app
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("New Server…") {
+                app?.editingServer = ServerConfig(nickname: "", host: "", username: "",
+                                                  colorIndex: ServerStore.shared.servers.count)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            Button("New Folder") { if let app { app.createFolder(in: app.activePane) } }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("Open") { if let app, let item = app.activePane.selectedItems.first { app.open(item, in: app.activePane) } }
+                .keyboardShortcut("o")
+            Button("Rename") { if let app { app.beginRename(in: app.activePane) } }
+            Divider()
+            Button("Import Cyberduck Bookmarks") {
+                let added = ServerStore.shared.importFromCyberduck()
+                app?.alert = AppAlert(title: "Import from Cyberduck",
+                                      message: added == 0 ? "No new bookmarks found." : "Imported \(added) server\(added == 1 ? "" : "s").")
+            }
+        }
+        CommandMenu("Go") {
+            Button("Back") { app?.activePane.goBack() }.keyboardShortcut("[")
+            Button("Forward") { app?.activePane.goForward() }.keyboardShortcut("]")
+            Button("Enclosing Folder") { app?.activePane.goUp() }.keyboardShortcut(.upArrow)
+            Button("Home") {
+                if let app, app.activePane.source is LocalSource { app.activePane.navigate(to: app.local.homePath) }
+            }
+            .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("Go to Folder…") { if let app { app.goToFolder = PaneRequest(side: app.activeSide) } }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+            Divider()
+            Button("Refresh") { app?.activePane.reload() }.keyboardShortcut("r")
+            Divider()
+            Button("Switch Pane") { if let app { app.activeSide = app.activeSide == .left ? .right : .left } }
+                .keyboardShortcut(.tab, modifiers: [.control])
+            Button("Disconnect") { if let app { app.disconnect(app.activePane) } }
+                .keyboardShortcut("e")
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Left Pane Only") { app?.layout = .left }.keyboardShortcut("1", modifiers: [.command, .option])
+            Button("Both Panes") { app?.layout = .both }.keyboardShortcut("2", modifiers: [.command, .option])
+            Button("Right Pane Only") { app?.layout = .right }.keyboardShortcut("3", modifiers: [.command, .option])
+            Divider()
+            Button("as List") { app?.activePane.viewMode = .list }.keyboardShortcut("1")
+            Button("as Columns") { app?.activePane.viewMode = .columns }.keyboardShortcut("2")
+            Button("as Icons") { app?.activePane.viewMode = .icons }.keyboardShortcut("3")
+            Divider()
+            Button("Show/Hide Hidden Files") { app?.activePane.showHidden.toggle() }
+                .keyboardShortcut(".", modifiers: [.command, .shift])
+            Button("Show/Hide Inspector") { app?.showInspector.toggle() }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+            Button("Show Activity") { app?.showActivity = true }
+                .keyboardShortcut("a", modifiers: [.command, .option])
+            Divider()
+        }
+    }
+}
