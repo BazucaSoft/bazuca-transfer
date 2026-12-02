@@ -102,6 +102,13 @@ struct FileItem: Identifiable, Hashable, Sendable {
         if ext.isEmpty { return "Document" }
         return UTType(filenameExtension: ext)?.localizedDescription ?? ext.uppercased()
     }
+
+    /// The same item after `old` (itself or a folder above it) was renamed to `new`.
+    func renamed(_ old: String, to new: String) -> FileItem {
+        guard let newPath = Path.replacingPrefix(old, with: new, in: path) else { return self }
+        return FileItem(name: Path.name(newPath), path: newPath, isDirectory: isDirectory, isSymlink: isSymlink,
+                        size: size, modified: modified, permissions: permissions)
+    }
 }
 
 enum Path {
@@ -127,6 +134,13 @@ enum Path {
             result.append(current)
         }
         return result
+    }
+
+    /// `path` with its `old` prefix swapped for `new` (after `old` was renamed), or nil if it isn't inside `old`.
+    static func replacingPrefix(_ old: String, with new: String, in path: String) -> String? {
+        if path == old { return new }
+        guard path.hasPrefix(old + "/") else { return nil }
+        return new + path.dropFirst(old.count)
     }
 
     static func normalize(_ path: String) -> String {

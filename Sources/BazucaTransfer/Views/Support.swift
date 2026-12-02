@@ -11,7 +11,8 @@ enum Icons {
     static func icon(for item: FileItem, local: Bool) -> NSImage {
         let ext = (item.name as NSString).pathExtension.lowercased()
         let key: String
-        if local && (item.isDirectory || ext == "app") {
+        // A path that isn't on disk yet (a rename still in progress) would get a blank icon, and keep it.
+        if local && (item.isDirectory || ext == "app") && FileManager.default.fileExists(atPath: item.path) {
             key = "path:" + item.path
         } else {
             key = item.isDirectory ? "dir" : "ext:" + ext

@@ -10,7 +10,8 @@ import AppKit
 ///   BT_DEBUG_RIGHT_LOCAL=1                    show this Mac in the right pane
 ///   BT_DEBUG_CONNECTING=1 / BT_DEBUG_RENAME=1 / BT_DEBUG_HUD=1   show those states
 ///   BT_DEBUG_CLICK=x,y                        click there (points from the window's top left) first
-///   BT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks)
+///   BT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks);
+///                                             NEWFOLDER / DELETE act on the active pane
 ///   BT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
 @MainActor
 enum DebugHooks {
@@ -95,7 +96,11 @@ enum DebugHooks {
         }
         for token in (env["BT_DEBUG_KEYS"] ?? "").split(separator: ",").map(String.init) {
             try? await Task.sleep(for: .seconds(0.6))
-            if token == "NEWFOLDER" { app.createFolder(in: app.activePane) } else { type(token) }
+            switch token {
+            case "NEWFOLDER": app.createFolder(in: app.activePane)
+            case "DELETE": app.delete(app.activePane.selectedItems, in: app.activePane)
+            default: type(token)
+            }
         }
         let main = NSApp.windows.first(where: { $0.isVisible })
         if env["BT_DEBUG_SETTINGS"] != nil {

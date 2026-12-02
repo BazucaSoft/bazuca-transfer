@@ -56,6 +56,7 @@ struct ContentView: View {
         @Bindable var app = app
         panes
             .overlay(alignment: .bottom) { ActivityHUD().padding(.bottom, 34) }
+            .overlay { DialogOverlay() }
             .background(Theme.chrome.ignoresSafeArea())
             .tint(Theme.accent)
             .preferredColorScheme(Theme.current.colorScheme)
@@ -109,9 +110,6 @@ struct ContentView: View {
                 app.pane(request.side).navigate(to: path)
             }
         }
-        .alert(item: $app.alert) { alert in
-            Alert(title: Text(alert.title), message: Text(alert.message))
-        }
         .onChange(of: scenePhase) { app.rememberLocalPath() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             app.rememberLocalPath()
@@ -154,8 +152,8 @@ struct AppCommands: Commands {
             Divider()
             Button("Import Cyberduck Bookmarks") {
                 let added = ServerStore.shared.importFromCyberduck()
-                app?.alert = AppAlert(title: "Import from Cyberduck",
-                                      message: added == 0 ? "No new bookmarks found." : "Imported \(added) server\(added == 1 ? "" : "s").")
+                app?.showMessage("Import from Cyberduck",
+                                 added == 0 ? "No new bookmarks found." : "Imported \(added) server\(added == 1 ? "" : "s").")
             }
         }
         CommandMenu("Go") {

@@ -43,7 +43,8 @@ struct FileRow: Identifiable, Hashable {
 @Observable
 final class Column: Identifiable {
     let id = UUID()
-    let path: String
+    /// Changes only when this folder (or one above it) is renamed.
+    var path: String
     var items: [FileItem] = []
     var selection: Set<String>
     /// Last plainly clicked row, for shift-click ranges.
@@ -299,7 +300,8 @@ final class PaneModel {
         let token = UUID()
         loadToken = token
         let target = path
-        if let cached = source.cached(target) { items = cached } else { items = []; isLoading = true }
+        // A refresh (force) keeps showing the current items until the new listing arrives.
+        if let cached = source.cached(target) { items = cached } else { if !force { items = [] }; isLoading = true }
         Task {
             do {
                 let fresh = try await source.list(target, force: force)
@@ -340,6 +342,7 @@ final class PaneModel {
                 let fresh = try await source.list(column.path, force: force)
                 column.items = fresh
                 column.error = nil
+                dropMissingSelection(in: column)
             } catch {
                 column.error = error.localizedDescription
             }
@@ -366,23 +369,39 @@ final class PaneModel {
         }
     }
 
-    /// Keeps the selection on an item after it was renamed.
+    /// After a delete (here or elsewhere): forget selected items that are gone,
+    /// so a deleted folder's column doesn't stay open.
+    private func dropMissingSelection(in column: Column) {
+        let existing = Set(column.items.map(\.path))
+        guard !column.selection.isSubset(of: existing) else { return }
+        column.selection.formIntersection(existing)
+        if let anchor = column.anchor, !existing.contains(anchor) { column.anchor = nil }
+        if columns.contains(where: { $0.id == column.id }) { columnSelectionChanged(column) }
+    }
+
+    /// Shows a rename right away, before the server confirms it, so nothing
+    /// blinks: the item, its open column, the selection and the path all move
+    /// to the new name. Renaming back (new → old) undoes it.
     func renamed(_ old: String, to new: String) {
-        if selection.remove(old) != nil { selection.insert(new) }
-        guard viewMode == .columns else { return }
-        if path == old || path.hasPrefix(old + "/") {
-            // An open folder was renamed: rebuild the columns along the new path.
-            navigate(to: new + path.dropFirst(old.count), record: false)
-        } else if let column = columns.first(where: { $0.selection.contains(old) }) {
-            column.selection.remove(old)
-            column.selection.insert(new)
-            if column.anchor == old { column.anchor = new }
-            if let item = previewItem, item.path == old {
-                previewItem = FileItem(name: Path.name(new), path: new, isDirectory: item.isDirectory,
-                                       isSymlink: item.isSymlink, size: item.size, modified: item.modified,
-                                       permissions: item.permissions)
-            }
+        func move(_ p: String) -> String { Path.replacingPrefix(old, with: new, in: p) ?? p }
+        func move(_ list: [FileItem]) -> [FileItem] { list.map { $0.renamed(old, to: new) } }
+
+        items = move(items)
+        children = Dictionary(children.map { (move($0.key), move($0.value)) }, uniquingKeysWith: { a, _ in a })
+        expanded = Set(expanded.map(move))
+        selection = Set(selection.map(move))
+        busyPaths = Set(busyPaths.map(move))
+        if let renaming = renamingPath { renamingPath = move(renaming) }
+        for column in columns {
+            column.path = move(column.path)
+            column.items = move(column.items)
+            column.selection = Set(column.selection.map(move))
+            column.anchor = column.anchor.map(move)
         }
+        if let item = previewItem { previewItem = item.renamed(old, to: new) }
+        path = move(path)
+        back = back.map(move)
+        forward = forward.map(move)
     }
 
     func activate(_ column: Column) {

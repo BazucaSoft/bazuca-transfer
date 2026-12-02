@@ -24,7 +24,8 @@ final class AppModel {
     var showInspector = UserDefaults.standard.bool(forKey: "showInspector") {
         didSet { UserDefaults.standard.set(showInspector, forKey: "showInspector") }
     }
-    var alert: AppAlert?
+    /// Questions and messages shown in the middle of the window, one at a time.
+    private(set) var dialogs: [AppDialog] = []
     var passwordRequest: PasswordRequest?
     var editingServer: ServerConfig?
     var goToFolder: PaneRequest?
@@ -105,7 +106,7 @@ final class AppModel {
             } catch let SSHError.unknownHost(info) {
                 guard isCurrent() else { return }
                 pane.connecting = nil
-                if confirmHostKey(info, server: server) {
+                if await confirmHostKey(info, server: server) {
                     KnownHosts.trust(info)
                     connect(server, in: pane, password: pw)
                 }
@@ -118,8 +119,8 @@ final class AppModel {
                 guard isCurrent() else { return }
                 pane.connecting = nil
                 let log = ConnectionLog.directory.appendingPathComponent("\(server.host).log").path
-                alert = AppAlert(title: "Couldn’t connect to \(server.displayName)",
-                                 message: error.localizedDescription + "\n\nLog: " + (log as NSString).abbreviatingWithTildeInPath)
+                showMessage("Couldn’t connect to \(server.displayName)",
+                            error.localizedDescription + "\n\nLog: " + (log as NSString).abbreviatingWithTildeInPath)
             }
         }
     }
@@ -130,13 +131,10 @@ final class AppModel {
     }
 
     /// First connection to an SSH server: show its fingerprint, like `ssh` does.
-    private func confirmHostKey(_ info: HostKeyInfo, server: ServerConfig) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "Trust “\(server.host)”?"
-        alert.informativeText = "This is the first time you connect to this server. Make sure its key fingerprint matches the one your host gave you:\n\n\(info.fingerprint)"
-        alert.addButton(withTitle: "Trust and Connect")
-        alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn
+    private func confirmHostKey(_ info: HostKeyInfo, server: ServerConfig) async -> Bool {
+        await ask(AppDialog(symbol: "key.fill", title: "Trust “\(server.host)”?",
+                            message: "This is the first time you connect to this server. Make sure its key fingerprint matches the one your host gave you:",
+                            detail: info.fingerprint, confirmTitle: "Trust and Connect"))
     }
 
     /// Quick Connect: connect without saving, or save to Servers first.
@@ -221,7 +219,7 @@ final class AppModel {
             }
         }
         if case let .failed(message) = task.state {
-            alert = AppAlert(title: "Transfer failed: \(task.name)", message: message)
+            showMessage("Transfer failed: \(task.name)", message)
         }
         if task.state == .done { finishedBatch.append(task) }
         guard transfers.activeCount == 0, !finishedBatch.isEmpty else { return }
@@ -253,14 +251,18 @@ final class AppModel {
     func delete(_ items: [FileItem], in pane: PaneModel) {
         guard let source = pane.source, !items.isEmpty else { return }
         let names = items.count == 1 ? "“\(items[0].name)”" : "\(items.count) items"
-        let confirm = NSAlert()
-        confirm.messageText = source.isRemote ? "Delete \(names) from the server?" : "Move \(names) to the Trash?"
-        confirm.informativeText = source.isRemote ? "You can’t undo this action." : ""
-        confirm.alertStyle = source.isRemote ? .critical : .warning
-        confirm.addButton(withTitle: source.isRemote ? "Delete" : "Move to Trash")
-        confirm.addButton(withTitle: "Cancel")
-        if source.isRemote { confirm.buttons.first?.hasDestructiveAction = true }
-        guard confirm.runModal() == .alertFirstButtonReturn else { return }
+        // ⌘⌫ again while the question is showing doesn't ask twice.
+        guard !dialogs.contains(where: { $0.cancelTitle != nil }) else { return }
+        Task {
+            let confirmed = await ask(AppDialog(
+                symbol: "trash", title: source.isRemote ? "Delete \(names) from the server?" : "Move \(names) to the Trash?",
+                message: source.isRemote ? "You can’t undo this action." : "",
+                confirmTitle: source.isRemote ? "Delete" : "Move to Trash", destructive: true))
+            if confirmed { performDelete(items, names: names, in: pane, source: source) }
+        }
+    }
+
+    private func performDelete(_ items: [FileItem], names: String, in pane: PaneModel, source: any FileSource) {
         let operation = FileOperation(
             verb: source.isRemote ? "Deleting" : "Moving to Trash", symbol: "trash", names: items.map(\.name),
             doneText: source.isRemote ? "Deleted \(names)" : "Moved \(names) to the Trash")
@@ -284,17 +286,19 @@ final class AppModel {
     func rename(_ item: FileItem, to newName: String, in pane: PaneModel) {
         guard let source = pane.source, !newName.isEmpty, newName != item.name else { return }
         guard !newName.contains("/") else {
-            alert = AppAlert(title: "Can’t rename “\(item.name)”", message: "Names can’t contain “/”.")
+            showMessage("Can’t rename “\(item.name)”", "Names can’t contain “/”.")
             return
         }
         let newPath = Path.join(Path.parent(item.path), newName)
         let operation = FileOperation(verb: "Renaming", symbol: "pencil", names: [item.name],
                                       doneText: "Renamed to “\(newName)”", announces: false)
-        run(in: pane, refreshing: [Path.parent(item.path)], busy: [item.path], operation: operation) {
-            try await source.rename(item, to: newName)
-        } onSuccess: {
-            for other in [self.left, self.right] where other.source === source {
-                other.renamed(item.path, to: newPath)
+        // Show the new name right away; put the old one back if the server refuses.
+        let panes = [left, right].filter { $0.source === source }
+        for p in panes { p.renamed(item.path, to: newPath) }
+        run(in: pane, refreshing: [Path.parent(item.path)], busy: [newPath], operation: operation) {
+            do { try await source.rename(item, to: newName) } catch {
+                for p in panes { p.renamed(newPath, to: item.path) }
+                throw error
             }
         }
     }
@@ -366,7 +370,7 @@ final class AppModel {
             var succeeded = true
             do { try await work() } catch {
                 succeeded = false
-                alert = AppAlert(title: "Something went wrong", message: error.localizedDescription)
+                showMessage("Something went wrong", error.localizedDescription)
             }
             for p in panes { p.busyPaths.subtract(busy) }
             if succeeded { onSuccess?() }
@@ -379,6 +383,30 @@ final class AppModel {
             }
             for p in panes { for dir in dirs { p.refresh(dir) } }
         }
+    }
+
+    // MARK: Dialogs
+
+    /// Shows a question in the window and waits for the answer (true = confirm).
+    func ask(_ dialog: AppDialog) async -> Bool {
+        await withCheckedContinuation { continuation in
+            var dialog = dialog
+            dialog.respond = { continuation.resume(returning: $0) }
+            dialogs.append(dialog)
+        }
+    }
+
+    /// A message with just an OK button. The same message isn't queued twice.
+    func showMessage(_ title: String, _ message: String) {
+        guard !dialogs.contains(where: { $0.title == title && $0.message == message }) else { return }
+        dialogs.append(AppDialog(symbol: "exclamationmark.triangle.fill", title: title, message: message,
+                                 confirmTitle: "OK", cancelTitle: nil))
+    }
+
+    func answer(_ dialog: AppDialog, confirmed: Bool) {
+        guard dialogs.contains(where: { $0.id == dialog.id }) else { return }
+        dialogs.removeAll { $0.id == dialog.id }
+        dialog.respond?(confirmed)
     }
 
     #if DEBUG
@@ -420,10 +448,19 @@ enum PaneLayout: String, CaseIterable {
     }
 }
 
-struct AppAlert: Identifiable {
+/// A question or message drawn inside the window (instead of a separate alert window).
+struct AppDialog: Identifiable {
     let id = UUID()
-    let title: String
-    let message: String
+    var symbol: String
+    var title: String
+    var message = ""
+    /// Shown in a monospaced box, e.g. a key fingerprint.
+    var detail: String?
+    var confirmTitle = "OK"
+    /// nil: a message with only the confirm button.
+    var cancelTitle: String? = "Cancel"
+    var destructive = false
+    var respond: ((Bool) -> Void)?
 }
 
 struct PasswordRequest: Identifiable {

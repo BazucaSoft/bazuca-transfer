@@ -145,7 +145,8 @@ private struct ColumnList: View {
         .fileDropTarget(pane: pane, directory: column.path, app: app)
         .onChange(of: pane.renamingPath) { old, new in
             // Back to keyboard navigation in this column after an inline rename.
-            if new == nil, let old, column.items.contains(where: { $0.path == old }) {
+            // (The item may already carry its new name, so match by folder.)
+            if new == nil, let old, Path.parent(old) == column.path {
                 focused.wrappedValue = column.id
             }
         }
