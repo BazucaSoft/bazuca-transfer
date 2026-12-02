@@ -143,57 +143,21 @@ enum DropContent {
 enum DragDrop {
     static let acceptedTypes: [UTType] = [.cyberRemoteItems, .cyberLocalItems, .fileURL]
 
-    @MainActor
-    static func provider(for item: FileItem, in pane: PaneModel, app: AppModel) -> NSItemProvider {
-        // Dragging a selected row drags the whole selection.
-        let ids = pane.viewMode == .list ? pane.selection : Set(pane.selectedItems.map(\.path))
-        let group = ids.contains(item.path) ? pane.items(for: ids) : [item]
-
-        if let session = pane.remote {
-            let provider = NSItemProvider()
-            let payload = DragPayload(serverID: session.config.id, items: group.map(DragItem.init))
-            register(payload, as: .cyberRemoteItems, on: provider)
-            if !item.isDirectory {
-                // Lets Finder/Desktop receive the file: it is downloaded on drop.
-                provider.suggestedName = item.name
-                let type = UTType(filenameExtension: (item.name as NSString).pathExtension) ?? .data
-                provider.registerFileRepresentation(forTypeIdentifier: type.identifier, fileOptions: [], visibility: .all) { completion in
-                    Task { @MainActor in
-                        let dir = FileManager.default.temporaryDirectory
-                            .appendingPathComponent("Bazuca Transfer-\(UUID().uuidString)", isDirectory: true)
-                        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                        app.download([item], from: session, to: dir) {
-                            completion(dir.appendingPathComponent(item.name), false, nil)
-                        }
-                    }
-                    return nil
-                }
-            }
-            return provider
-        }
-
-        let provider = NSItemProvider(object: URL(fileURLWithPath: item.path) as NSURL)
-        register(DragPayload(serverID: nil, items: group.map(DragItem.init)), as: .cyberLocalItems, on: provider)
-        return provider
-    }
-
-    private static func register(_ payload: DragPayload, as type: UTType, on provider: NSItemProvider) {
-        let data = (try? JSONEncoder().encode(payload)) ?? Data()
-        provider.registerDataRepresentation(forTypeIdentifier: type.identifier, visibility: .ownProcess) { completion in
-            completion(data, nil)
-            return nil
-        }
-    }
-
+    /// A drag of several items comes as one provider per item: their payloads are put together.
     static func load(_ providers: [NSItemProvider]) async -> DropContent? {
         for type in [UTType.cyberRemoteItems, .cyberLocalItems] {
-            if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(type.identifier) }),
-               let data = await loadData(provider, type: type),
-               let payload = try? JSONDecoder().decode(DragPayload.self, from: data) {
-                let items = payload.items.map(\.fileItem)
-                if let id = payload.serverID { return .remote(serverID: id, items: items) }
-                return .local(items)
+            var serverID: UUID?
+            var items: [FileItem] = []
+            var seen = Set<String>()
+            for provider in providers where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+                guard let data = await loadData(provider, type: type),
+                      let payload = try? JSONDecoder().decode(DragPayload.self, from: data) else { continue }
+                serverID = payload.serverID
+                for item in payload.items.map(\.fileItem) where seen.insert(item.path).inserted { items.append(item) }
             }
+            guard !items.isEmpty else { continue }
+            if let serverID { return .remote(serverID: serverID, items: items) }
+            return .local(items)
         }
         var urls: [URL] = []
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
@@ -239,7 +203,7 @@ enum DragDrop {
                 app.move(items, into: dir, in: pane)
             } else if pane.source is LocalSource,
                       let session = [app.left, app.right].compactMap(\.remote).first(where: { $0.config.id == serverID }) {
-                app.download(items, from: session, to: URL(fileURLWithPath: dir, isDirectory: true))
+                app.downloadAsking(items, from: session, to: URL(fileURLWithPath: dir, isDirectory: true))
             }
         }
     }

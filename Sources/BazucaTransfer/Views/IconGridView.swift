@@ -18,7 +18,7 @@ struct IconGridView: View {
                              isBusy: pane.busyPaths.contains(item.path),
                              rename: pane.renamingPath == item.path ? rename(item) : nil)
                         .onTapGesture { click(item, in: items) }
-                        .onDrag { DragDrop.provider(for: item, in: pane, app: app) }
+                        .fileDragSource(pane: pane, app: app) { pane.selection.contains(item.path) ? pane.selectedItems : [item] }
                         .fileRowDropTarget(item: item, pane: pane, app: app)
                         .contextMenu {
                             let targets = pane.selection.contains(item.path) ? pane.selectedItems : [item]

@@ -14,7 +14,7 @@ struct DialogOverlay: View {
                     .contentShape(Rectangle())
                     .onTapGesture {}
                     .transition(.opacity)
-                DialogCard(dialog: dialog) { app.answer(dialog, confirmed: $0) }
+                DialogCard(dialog: dialog) { app.answer(dialog, $0) }
                     .id(dialog.id)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
@@ -25,7 +25,8 @@ struct DialogOverlay: View {
 
 private struct DialogCard: View {
     let dialog: AppDialog
-    let answer: (Bool) -> Void
+    let respond: (DialogAnswer) -> Void
+    @State private var checked = false
     @FocusState private var focused: Bool
     /// What had the keyboard before (a column or list), given back afterwards.
     @State private var previous: NSResponder?
@@ -65,13 +66,43 @@ private struct DialogCard: View {
                     .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
+            if !dialog.names.isEmpty {
+                // At most 8, so the card stays on screen.
+                let shown = dialog.names.prefix(8)
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { _, name in
+                        Label(name, systemImage: "doc")
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    if dialog.names.count > shown.count {
+                        Text("and \(dialog.names.count - shown.count) more").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.system(size: 11.5))
+                .labelStyle(NameLabelStyle())
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            if let title = dialog.checkboxTitle {
+                Toggle(title, isOn: $checked)
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 12))
+            }
+
             HStack(spacing: 10) {
                 if let cancel = dialog.cancelTitle {
-                    Button { answer(false) } label: { Text(cancel).frame(maxWidth: .infinity) }
+                    Button { answer(.cancel) } label: { Text(cancel).frame(maxWidth: .infinity) }
                         .buttonStyle(.glass)
                         .keyboardShortcut(.cancelAction)
                 }
-                Button { answer(true) } label: { Text(dialog.confirmTitle).frame(maxWidth: .infinity) }
+                if let alternate = dialog.alternateTitle {
+                    Button { answer(.alternate) } label: { Text(alternate).frame(maxWidth: .infinity) }
+                        .buttonStyle(.glass)
+                }
+                Button { answer(.confirm) } label: { Text(dialog.confirmTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
                     .tint(dialog.destructive ? .red : Theme.accent)
                     .keyboardShortcut(.defaultAction)
@@ -96,8 +127,20 @@ private struct DialogCard: View {
         .onDisappear {
             if let previous, let window = (previous as? NSView)?.window { window.makeFirstResponder(previous) }
         }
-        .onKeyPress(.return) { answer(true); return .handled }
-        .onKeyPress(.escape) { answer(dialog.cancelTitle == nil); return .handled }
+        .onKeyPress(.return) { answer(.confirm); return .handled }
+        .onKeyPress(.escape) { answer(dialog.cancelTitle == nil ? .confirm : .cancel); return .handled }
         .padding(20)
+    }
+
+    private func answer(_ choice: DialogAnswer.Choice) { respond(DialogAnswer(choice: choice, checked: checked)) }
+}
+
+/// A small icon before each name, aligned to the text's first line.
+private struct NameLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.foregroundStyle(.secondary).font(.system(size: 10))
+            configuration.title
+        }
     }
 }

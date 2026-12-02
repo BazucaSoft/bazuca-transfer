@@ -157,25 +157,62 @@ final class AppModel {
 
     // MARK: Transfers
 
+    /// Asks first about names that are already in `dir` on the server.
     func upload(_ urls: [URL], to pane: PaneModel, directory: String? = nil) {
         guard let session = pane.remote else { return }
         let dir = directory ?? pane.path
-        for url in urls {
-            let task = TransferTask(name: url.lastPathComponent, direction: .upload,
-                                    server: session.config, destination: dir,
-                                    job: TransferJobs.upload(url, toDirectory: dir))
-            transfers.enqueue(task, session: session)
+        Task {
+            let existing = Set(((try? await session.list(dir, force: true)) ?? []).map(\.name))
+            guard let (go, _) = await askReplacing(urls, name: \.lastPathComponent, isFolder: { $0.hasDirectoryPath || Self.isFolder($0.path) },
+                                                   existing: existing, in: dir, how: .transfer) else { return }
+            for url in go {
+                let task = TransferTask(name: url.lastPathComponent, direction: .upload,
+                                        server: session.config, destination: dir,
+                                        job: TransferJobs.upload(url, toDirectory: dir))
+                transfers.enqueue(task, session: session)
+            }
+        }
+    }
+
+    /// A download the user asked for (a drop, Download): asks first about names already in `localDir`.
+    func downloadAsking(_ items: [FileItem], from session: RemoteSession, to localDir: URL) {
+        Task {
+            let existing = Self.names(in: localDir.path)
+            guard let (go, _) = await askReplacing(items, name: \.name, isFolder: \.isDirectory,
+                                                   existing: existing, in: localDir.path, how: .transfer) else { return }
+            download(go, from: session, to: localDir)
         }
     }
 
     func download(_ items: [FileItem], from session: RemoteSession, to localDir: URL,
-                  onSuccess: (@MainActor () -> Void)? = nil) {
+                  onSuccess: (@MainActor () -> Void)? = nil, onFinish: (@MainActor (TransferTask.State) -> Void)? = nil) {
         for item in items {
             let task = TransferTask(name: item.name, direction: .download,
                                     server: session.config, destination: localDir.path,
                                     job: TransferJobs.download(item, toDirectory: localDir))
             task.onSuccess = onSuccess
+            task.onFinish = onFinish
             transfers.enqueue(task, session: session)
+        }
+    }
+
+    /// A server's file or folder dropped on Finder (or another app): downloaded into a new temporary folder,
+    /// shown in the activity HUD like any download. Throws if it fails or is stopped, so the drop doesn't wait.
+    func downloadForDrop(_ item: FileItem, serverID: UUID) async throws -> URL {
+        guard let session = [left, right].compactMap(\.remote).first(where: { $0.config.id == serverID }) else {
+            throw DropError("Not connected to the server any more.")
+        }
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Bazuca Transfer-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return try await withCheckedThrowingContinuation { continuation in
+            download([item], from: session, to: dir, onFinish: { state in
+                switch state {
+                case .done: continuation.resume(returning: dir.appendingPathComponent(item.name))
+                case let .failed(message): continuation.resume(throwing: DropError(message))
+                default: continuation.resume(throwing: CancellationError())
+                }
+            })
         }
     }
 
@@ -183,7 +220,7 @@ final class AppModel {
     func sendToOtherPane(_ items: [FileItem], from pane: PaneModel) {
         let target = other(pane)
         if let session = pane.remote, target.source is LocalSource {
-            download(items, from: session, to: URL(fileURLWithPath: target.path, isDirectory: true))
+            downloadAsking(items, from: session, to: URL(fileURLWithPath: target.path, isDirectory: true))
         } else if pane.source is LocalSource, target.remote != nil {
             upload(items.map { URL(fileURLWithPath: $0.path) }, to: target)
         }
@@ -322,16 +359,27 @@ final class AppModel {
         }
     }
 
+    /// Asks first about names that are already in `dir`; the ones replaced there are deleted (on this Mac: to the
+    /// Trash) before the move.
     func move(_ items: [FileItem], into dir: String, in pane: PaneModel) {
         guard let source = pane.source else { return }
-        let moving = items.filter { Path.parent($0.path) != dir && $0.path != dir }
-        guard !moving.isEmpty else { return }
-        let names = moving.count == 1 ? "“\(moving[0].name)”" : "\(moving.count) items"
-        let operation = FileOperation(verb: "Moving", symbol: "folder", names: moving.map(\.name),
-                                      doneText: "Moved \(names) to “\(Path.name(dir))”")
-        run(in: pane, refreshing: Set(moving.map { Path.parent($0.path) } + [dir]), busy: Set(moving.map(\.path)),
-            operation: operation) {
-            try await source.move(moving, into: dir)
+        let candidates = items.filter { Path.parent($0.path) != dir && $0.path != dir }
+        guard !candidates.isEmpty else { return }
+        Task {
+            let there = (try? await source.list(dir, force: true)) ?? []
+            guard let (moving, replacing) = await askReplacing(candidates, name: \.name, isFolder: \.isDirectory,
+                                                               existing: Set(there.map(\.name)), in: dir,
+                                                               how: source.isRemote ? .remoteDelete : .trash),
+                  !moving.isEmpty else { return }
+            let replaced = there.filter { old in replacing.contains { $0.name == old.name } }
+            let names = moving.count == 1 ? "“\(moving[0].name)”" : "\(moving.count) items"
+            let operation = FileOperation(verb: "Moving", symbol: "folder", names: moving.map(\.name),
+                                          doneText: "Moved \(names) to “\(Path.name(dir))”")
+            run(in: pane, refreshing: Set(moving.map { Path.parent($0.path) } + [dir]), busy: Set(moving.map(\.path)),
+                operation: operation) {
+                if !replaced.isEmpty { try await source.delete(replaced) }
+                try await source.move(moving, into: dir)
+            }
         }
     }
 
@@ -344,19 +392,92 @@ final class AppModel {
         }
     }
 
+    /// Asks first about names that are already in `dir`; the ones replaced there go to the Trash.
     func copyLocal(_ urls: [URL], into dir: String, in pane: PaneModel) {
-        let copying = urls.filter { Path.parent($0.path) != dir }
-        guard !copying.isEmpty else { return }
-        let names = copying.count == 1 ? "“\(copying[0].lastPathComponent)”" : "\(copying.count) items"
-        let operation = FileOperation(verb: "Copying", symbol: "doc.on.doc", names: copying.map(\.lastPathComponent),
-                                      doneText: "Copied \(names) to “\(Path.name(dir))”")
-        run(in: pane, refreshing: [dir], operation: operation) {
-            try await Task.detached {
-                for url in copying {
-                    try FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: Path.join(dir, url.lastPathComponent)))
-                }
-            }.value
+        let candidates = urls.filter { Path.parent($0.path) != dir }
+        guard !candidates.isEmpty else { return }
+        Task {
+            guard let (copying, replacing) = await askReplacing(candidates, name: \.lastPathComponent,
+                                                                isFolder: { Self.isFolder($0.path) },
+                                                                existing: Self.names(in: dir), in: dir, how: .trash),
+                  !copying.isEmpty else { return }
+            let replaced = replacing.map { URL(fileURLWithPath: Path.join(dir, $0.lastPathComponent)) }
+            let names = copying.count == 1 ? "“\(copying[0].lastPathComponent)”" : "\(copying.count) items"
+            let operation = FileOperation(verb: "Copying", symbol: "doc.on.doc", names: copying.map(\.lastPathComponent),
+                                          doneText: "Copied \(names) to “\(Path.name(dir))”")
+            run(in: pane, refreshing: [dir], operation: operation) {
+                try await Task.detached {
+                    for old in replaced { try FileManager.default.trashItem(at: old, resultingItemURL: nil) }
+                    for url in copying {
+                        try FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: Path.join(dir, url.lastPathComponent)))
+                    }
+                }.value
+            }
         }
+    }
+
+    // MARK: Replacing
+
+    /// What happens to an item that is replaced.
+    enum Replacement {
+        case transfer      // overwritten; a folder is merged (same names replaced, the rest kept)
+        case trash         // on this Mac: the old one goes to the Trash
+        case remoteDelete  // on the server: the old one is deleted
+    }
+
+    /// Before copying or moving `items` into `dir`: asks about each one whose name is already there, one at a time,
+    /// like Finder (Stop / Skip / Replace). With more than one, the first question lists them all, and a checkbox
+    /// does the same for the rest of this copy. Returns the items to go ahead with and which of those replace
+    /// something, or nil when stopped.
+    func askReplacing<T>(_ items: [T], name: (T) -> String, isFolder: (T) -> Bool, existing: Set<String>,
+                         in dir: String, how: Replacement) async -> (go: [T], replacing: [T])? {
+        let clashes = items.filter { existing.contains(name($0)) }
+        guard !clashes.isEmpty else { return (items, []) }
+        var skipped = Set<String>()
+        var replacing: [T] = []
+        var sameForRest: DialogAnswer.Choice?
+        for (i, item) in clashes.enumerated() {
+            var choice = sameForRest
+            if choice == nil {
+                let folder = isFolder(item)
+                let rest = clashes.count - i - 1
+                let what: String = switch (how, folder) {
+                case (.transfer, false): "Replace it with the one you’re copying?"
+                case (.transfer, true): "Files with the same names inside it are replaced; the other files there are kept."
+                case (.trash, _): "The one there goes to the Trash."
+                case (.remoteDelete, _): "The one there is deleted from the server. You can’t undo this."
+                }
+                var dialog = AppDialog(symbol: "doc.on.doc",
+                                       title: "\(folder ? "A folder" : "An item") named “\(name(item))” already exists in “\(Path.name(dir))”",
+                                       message: (clashes.count > 1 ? "\(i + 1) of \(clashes.count). " : "") + what,
+                                       confirmTitle: "Replace", cancelTitle: "Stop", destructive: true)
+                // The first question also says which ones will be asked about.
+                if i == 0 && clashes.count > 1 {
+                    dialog.message += "\n\nAll \(clashes.count) that are already there:"
+                    dialog.names = clashes.map(name)
+                }
+                if items.count > 1 { dialog.alternateTitle = "Skip" }
+                if rest > 0 { dialog.checkboxTitle = "Do the same for the other \(rest)" }
+                let answer = await choose(dialog)
+                choice = answer.choice
+                if answer.checked && answer.choice != .cancel { sameForRest = answer.choice }
+            }
+            switch choice {
+            case .cancel?, nil: return nil
+            case .alternate?: skipped.insert(name(item))
+            case .confirm?: replacing.append(item)
+            }
+        }
+        return (items.filter { !skipped.contains(name($0)) }, replacing)
+    }
+
+    nonisolated static func names(in dir: String) -> Set<String> {
+        Set((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [])
+    }
+
+    nonisolated static func isFolder(_ path: String) -> Bool {
+        var dir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &dir) && dir.boolValue
     }
 
     private func run(in pane: PaneModel, refreshing dirs: Set<String>, busy: Set<String> = [],
@@ -389,6 +510,11 @@ final class AppModel {
 
     /// Shows a question in the window and waits for the answer (true = confirm).
     func ask(_ dialog: AppDialog) async -> Bool {
+        await choose(dialog).choice == .confirm
+    }
+
+    /// Shows a question in the window and waits for the button (and the checkbox, if it has one).
+    func choose(_ dialog: AppDialog) async -> DialogAnswer {
         await withCheckedContinuation { continuation in
             var dialog = dialog
             dialog.respond = { continuation.resume(returning: $0) }
@@ -403,10 +529,10 @@ final class AppModel {
                                  confirmTitle: "OK", cancelTitle: nil))
     }
 
-    func answer(_ dialog: AppDialog, confirmed: Bool) {
+    func answer(_ dialog: AppDialog, _ answer: DialogAnswer) {
         guard dialogs.contains(where: { $0.id == dialog.id }) else { return }
         dialogs.removeAll { $0.id == dialog.id }
-        dialog.respond?(confirmed)
+        dialog.respond?(answer)
     }
 
     #if DEBUG
@@ -456,11 +582,29 @@ struct AppDialog: Identifiable {
     var message = ""
     /// Shown in a monospaced box, e.g. a key fingerprint.
     var detail: String?
+    /// Names listed in a box (e.g. the items that would be replaced).
+    var names: [String] = []
     var confirmTitle = "OK"
     /// nil: a message with only the confirm button.
     var cancelTitle: String? = "Cancel"
+    /// A third button, between the other two (e.g. Skip).
+    var alternateTitle: String?
+    /// A checkbox above the buttons (e.g. "Do the same for the other 3").
+    var checkboxTitle: String?
     var destructive = false
-    var respond: ((Bool) -> Void)?
+    var respond: ((DialogAnswer) -> Void)?
+}
+
+struct DialogAnswer {
+    enum Choice { case confirm, alternate, cancel }
+    let choice: Choice
+    var checked = false
+}
+
+struct DropError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
 }
 
 struct PasswordRequest: Identifiable {

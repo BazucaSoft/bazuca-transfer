@@ -16,6 +16,9 @@ struct FileListView: View {
                     pane.toggleExpanded(row.item)
                 }
                 .fileRowDropTarget(item: row.item, pane: pane, app: app)
+                .fileDragSource(pane: pane, app: app) {
+                    pane.selection.contains(row.id) ? pane.selectedItems : [row.item]
+                }
             }
             .width(min: 140, ideal: 240)
 
@@ -36,7 +39,6 @@ struct FileListView: View {
         } rows: {
             ForEach(rows) { row in
                 TableRow(row)
-                    .itemProvider { DragDrop.provider(for: row.item, in: pane, app: app) }
             }
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))

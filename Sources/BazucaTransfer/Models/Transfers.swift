@@ -30,6 +30,8 @@ final class TransferTask: Identifiable {
     @ObservationIgnored let job: TransferJob
     @ObservationIgnored let reporter = TransferReporter()
     @ObservationIgnored var onSuccess: (@MainActor () -> Void)?
+    /// Called once it ends however it ends (done, failed, cancelled).
+    @ObservationIgnored var onFinish: (@MainActor (State) -> Void)?
 
     init(name: String, direction: Direction, server: ServerConfig, destination: String, job: @escaping TransferJob) {
         self.name = name
@@ -56,7 +58,10 @@ final class TransferTask: Identifiable {
 
     func cancel() {
         reporter.cancel()
-        if state == .queued { state = .cancelled }
+        if state == .queued {
+            state = .cancelled
+            onFinish?(state)
+        }
     }
 }
 
@@ -217,6 +222,7 @@ final class TransferManager {
             task.finishedAt = Date()
             busy.remove(ObjectIdentifier(conn))
             if task.state == .done { task.onSuccess?() }
+            task.onFinish?(task.state)
             listeners.removeAll { $0.owner == nil }
             for listener in listeners { listener.handler(task) }
             pump()

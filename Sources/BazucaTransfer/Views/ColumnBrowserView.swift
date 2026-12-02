@@ -66,7 +66,7 @@ private struct ColumnList: View {
                                   rename: pane.renamingPath == item.path ? rename(item) : nil)
                             .id(item.path)
                             .onTapGesture { click(item) }
-                            .onDrag { DragDrop.provider(for: item, in: pane, app: app) }
+                            .fileDragSource(pane: pane, app: app) { targets(for: item) }
                             .fileRowDropTarget(item: item, pane: pane, app: app)
                             .contextMenu {
                                 FileContextMenu(items: targets(for: item), pane: pane)
