@@ -2,6 +2,8 @@
 
 A native two-pane FTP, FTPS and SFTP client for macOS.
 
+![Bazuca Transfer: this Mac on the left, the saved servers on the right](screenshots/01-two-panes.webp)
+
 ## Features
 
 - **FTP, FTPS and SFTP**, with passwords in the macOS Keychain.
