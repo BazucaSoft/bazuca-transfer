@@ -14,6 +14,7 @@ A native two-pane FTP, FTPS and SFTP client for macOS.
 - **Imports Cyberduck bookmarks** (and their saved passwords).
 - Light and dark appearance (or follow the system), custom server icons, and a protocol log per server for troubleshooting.
 - SSH host keys are checked against `~/.ssh/known_hosts` and its own list.
+- **Updates itself**: it checks once a day (or **Bazuca Transfer › Check for Updates…**) and installs a new version with one click.
 
 ## Requirements
 

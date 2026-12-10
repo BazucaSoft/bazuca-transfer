@@ -1,4 +1,4 @@
-import SwiftUI
+import AppKit
 
 /// Light or dark Pólvora palette, or whichever the system uses.
 enum Appearance: String, CaseIterable, Identifiable {
@@ -15,11 +15,11 @@ enum Appearance: String, CaseIterable, Identifiable {
     }
 
     /// nil follows the system appearance.
-    var colorScheme: ColorScheme? {
+    var nsAppearance: NSAppearance? {
         switch self {
         case .automatic: nil
-        case .light: .light
-        case .dark: .dark
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
         }
     }
 

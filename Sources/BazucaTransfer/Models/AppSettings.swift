@@ -15,7 +15,16 @@ final class AppSettings {
 
     /// Light, dark, or as the system is set.
     var appearance = Appearance(storedID: UserDefaults.standard.string(forKey: "theme")) {
-        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "theme") }
+        didSet {
+            UserDefaults.standard.set(appearance.rawValue, forKey: "theme")
+            applyAppearance()
+        }
+    }
+
+    /// Set on the whole app rather than with preferredColorScheme, which leaves a window that was
+    /// forced light or dark as it was until it next redraws (going back to Automatic, say).
+    func applyAppearance() {
+        NSApp.appearance = appearance.nsAppearance
     }
 
     var serversLayout = ServersLayout(rawValue: UserDefaults.standard.string(forKey: "serversLayout") ?? "") ?? .grid {

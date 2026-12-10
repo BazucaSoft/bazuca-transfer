@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import BazucaUpdate
 
 /// Development helpers driven by environment variables (debug builds only):
 ///   BT_DEBUG_SERVER=host:port:user:password  connect the right pane (not saved)
@@ -13,11 +14,21 @@ import AppKit
 ///   BT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks);
 ///                                             NEWFOLDER / DELETE act on the active pane
 ///   BT_DEBUG_SETTINGS=1 / BT_DEBUG_ABOUT=1     open that window (the snapshot shows it)
+///   BT_DEBUG_APPEARANCE=auto|light|dark       switch the appearance once the windows are up
+///   BT_DEBUG_UPDATE=1|check                   check for updates and install, or only show the card
+///                                             (with BZ_UPDATE_FEED=file://…json)
 ///   BT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
 @MainActor
 enum DebugHooks {
     static func run(_ app: AppModel) async {
         let env = ProcessInfo.processInfo.environment
+        if let mode = env["BT_DEBUG_UPDATE"] {
+            await Updater.shared.check(userInitiated: true)
+            if mode != "check", case let .available(release) = Updater.shared.state {
+                await app.installUpdate(release)
+                return
+            }
+        }
         if let view = env["BT_DEBUG_VIEW"].flatMap(ViewMode.init(rawValue:)) {
             app.left.viewMode = view; app.right.viewMode = view
         }
@@ -112,6 +123,10 @@ enum DebugHooks {
         }
         if env["BT_DEBUG_ABOUT"] != nil { NSApp.mainMenu?.items.first?.submenu?.performActionForItem(at: 0) }
         try? await Task.sleep(for: .seconds(1.2))
+        if let appearance = env["BT_DEBUG_APPEARANCE"].flatMap(Appearance.init(rawValue:)) {
+            AppSettings.shared.appearance = appearance
+            try? await Task.sleep(for: .seconds(0.5))
+        }
         let other = env["BT_DEBUG_SETTINGS"] != nil || env["BT_DEBUG_ABOUT"] != nil
         let target = other ? NSApp.windows.first(where: { $0.isVisible && $0 !== main }) : main
         guard let out = env["BT_SNAPSHOT"], let view = target?.contentView?.superview else { return }

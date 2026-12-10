@@ -1,4 +1,5 @@
 import BazucaDesign
+import BazucaUpdate
 import SwiftUI
 
 struct SettingsView: View {
@@ -30,6 +31,8 @@ private struct GeneralSettings: View {
     @AppStorage("defaultViewMode") private var defaultView = ViewMode.list.rawValue
     @Bindable private var settings = AppSettings.shared
     @State private var importMessage: String?
+    /// Same key as Updater.checksAutomatically.
+    @AppStorage("updatesCheckAutomatically") private var checkUpdates = true
     @Environment(\.bz) private var bz
 
     var body: some View {
@@ -49,6 +52,17 @@ private struct GeneralSettings: View {
                 ForEach(ViewMode.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
+            LabeledContent("Updates:") {
+                VStack(alignment: .leading, spacing: BZ.Space.s1) {
+                    Toggle("Check for updates automatically", isOn: $checkUpdates)
+                    HStack(spacing: BZ.Space.s2) {
+                        Button("Check Now") { Task { await Updater.shared.check(userInitiated: true) } }
+                        Text(Updater.shared.currentVersionText)
+                            .font(BZ.Font.caption)
+                            .foregroundStyle(bz.text2)
+                    }
+                }
+            }
             LabeledContent("Cyberduck:") {
                 VStack(alignment: .leading, spacing: BZ.Space.s1) {
                     Button("Import Bookmarks") {

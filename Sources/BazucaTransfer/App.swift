@@ -1,5 +1,6 @@
 import AppKit
 import BazucaDesign
+import BazucaUpdate
 import SwiftUI
 
 @main
@@ -17,19 +18,21 @@ struct BazucaTransferApp: App {
         Settings {
             SettingsView()
                 .bazucaTheme()
-                .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
         }
 
         Window("About Bazuca Transfer", id: "about") {
             AboutView()
                 .bazucaTheme()
-                .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
         .commandsRemoved()
     }
+}
+
+extension Updater {
+    static let shared = Updater(repository: "BazucaSoft/bazuca-transfer", assetName: "Bazuca-Transfer.zip")
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -43,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         // Needed when launched as a bare executable (swift run).
         NSApp.setActivationPolicy(.regular)
+        AppSettings.shared.applyAppearance()
+        Updater.shared.checkInBackground()
         NSApp.activate(ignoringOtherApps: true)
         NSWindow.allowsAutomaticWindowTabbing = true
     }
@@ -68,7 +73,6 @@ struct WindowRoot: View {
             .environment(app)
             .focusedSceneValue(\.appModel, app)
             .bazucaTheme()
-            .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
             // Below Pólvora's 720 × 480 on purpose: small enough to tile to a quarter of a laptop screen.
             .frame(minWidth: 600, minHeight: 400)
     }
@@ -169,6 +173,7 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Bazuca Transfer") { openWindow(id: "about") }
+            Button("Check for Updates…") { Task { await Updater.shared.check(userInitiated: true) } }
         }
         CommandGroup(after: .newItem) {
             Button("New Server…") {

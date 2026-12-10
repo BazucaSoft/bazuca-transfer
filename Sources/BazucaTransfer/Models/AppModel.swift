@@ -1,4 +1,5 @@
 import AppKit
+import BazucaUpdate
 import Foundation
 import Observation
 
@@ -504,6 +505,22 @@ final class AppModel {
             }
             for p in panes { for dir in dirs { p.refresh(dir) } }
         }
+    }
+
+    // MARK: Updates
+
+    /// Running transfers would be cut off when the app relaunches, so ask first.
+    func installUpdate(_ release: Updater.Release) async {
+        let running = transfers.tasks.filter(\.isActive)
+        if !running.isEmpty {
+            let stop = await ask(AppDialog(
+                symbol: "arrow.down.circle", title: "Stop \(running.count) transfer\(running.count == 1 ? "" : "s") and update?",
+                message: "Bazuca Transfer closes and reopens to install version \(release.version).",
+                confirmTitle: "Stop and Update", cancelTitle: "Not Now", destructive: true))
+            guard stop else { return }
+            for task in running { task.cancel() }
+        }
+        await Updater.shared.install(release)
     }
 
     // MARK: Dialogs

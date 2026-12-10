@@ -36,13 +36,15 @@ let package = Package(
         ),
         // Pólvora, the design system shared by the Bazuca Soft apps (Design/Polvora).
         .target(name: "BazucaDesign"),
+        // Updates the app from its latest GitHub release (shared by the Bazuca apps too).
+        .target(name: "BazucaUpdate", dependencies: ["BazucaDesign"]),
         .executableTarget(
             name: "BazucaTransfer",
-            dependencies: ["CCurl", "CSSH2", "BazucaDesign"]
+            dependencies: ["CCurl", "CSSH2", "BazucaDesign", "BazucaUpdate"]
         ),
         .testTarget(
             name: "BazucaTransferTests",
-            dependencies: ["BazucaTransfer"]
+            dependencies: ["BazucaTransfer", "BazucaUpdate"]
         ),
     ],
     swiftLanguageModes: [.v5]

@@ -1,4 +1,5 @@
 import BazucaDesign
+import BazucaUpdate
 import SwiftUI
 
 /// The Activity popover shown from the toolbar's transfers button.
@@ -216,6 +217,10 @@ struct ActivityHUD: View {
     var body: some View {
         let transfers = app.transfers
         VStack(alignment: .trailing, spacing: BZ.Space.s2) {
+            UpdateCard(updater: Updater.shared, appName: "Bazuca Transfer") { release in
+                Task { await app.installUpdate(release) }
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
             ForEach(app.operations) { operation in
                 OperationCard(operation: operation)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -234,6 +239,7 @@ struct ActivityHUD: View {
         .animation(BZ.Motion.spring, value: app.operations.map(\.id))
         .animation(BZ.Motion.spring, value: transfers.current?.id)
         .animation(BZ.Motion.spring, value: app.toast)
+        .animation(BZ.Motion.spring, value: Updater.shared.dismissed)
         .onChange(of: transfers.activeCount, initial: true) { _, count in
             NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
         }
