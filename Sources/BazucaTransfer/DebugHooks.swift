@@ -12,6 +12,7 @@ import AppKit
 ///   BT_DEBUG_CLICK=x,y                        click there (points from the window's top left) first
 ///   BT_DEBUG_KEYS=RET,name,ESC                type into the key window (after the other hooks);
 ///                                             NEWFOLDER / DELETE act on the active pane
+///   BT_DEBUG_SETTINGS=1 / BT_DEBUG_ABOUT=1     open that window (the snapshot shows it)
 ///   BT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
 @MainActor
 enum DebugHooks {
@@ -109,8 +110,10 @@ enum DebugHooks {
                 menu.performActionForItem(at: index)
             }
         }
+        if env["BT_DEBUG_ABOUT"] != nil { NSApp.mainMenu?.items.first?.submenu?.performActionForItem(at: 0) }
         try? await Task.sleep(for: .seconds(1.2))
-        let target = env["BT_DEBUG_SETTINGS"] != nil ? NSApp.windows.first(where: { $0.isVisible && $0 !== main }) : main
+        let other = env["BT_DEBUG_SETTINGS"] != nil || env["BT_DEBUG_ABOUT"] != nil
+        let target = other ? NSApp.windows.first(where: { $0.isVisible && $0 !== main }) : main
         guard let out = env["BT_SNAPSHOT"], let view = target?.contentView?.superview else { return }
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)

@@ -1,7 +1,9 @@
+import BazucaDesign
 import SwiftUI
 
 struct PaneView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
 
     var body: some View {
@@ -11,7 +13,7 @@ struct PaneView: View {
                 // Second row in both cases so the panes' headers line up.
                 if pane.isServers { ServersBar(pane: pane) } else { PathBar(pane: pane) }
             }
-            .background(Theme.chrome)
+            .background(bz.bgWindow)
             if pane.isServers {
                 PaneEdge(pane: pane)
                 Group {
@@ -28,14 +30,14 @@ struct PaneView: View {
                 PaneStatusBar(pane: pane)
             }
         }
-        .background(Theme.background)
+        .background(bz.bgContent)
         .overlay {
             if let attempt = pane.connecting {
                 ConnectingOverlay(attempt: attempt) { app.cancelConnect(pane) }
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: pane.connecting?.id)
+        .animation(BZ.Motion.standard, value: pane.connecting?.id)
         .simultaneousGesture(TapGesture().onEnded { app.activeSide = pane.side })
         .onChange(of: pane.selection) { app.activeSide = pane.side }
     }
@@ -48,15 +50,11 @@ struct PaneView: View {
             case .icons: IconGridView(pane: pane)
             }
             if let error = pane.error {
-                ContentUnavailableView {
-                    Label("Couldn’t Open Folder", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(error)
-                } actions: {
+                BZEmptyState(symbol: "exclamationmark.triangle", title: "Couldn’t open folder", message: error) {
                     Button("Try Again") { pane.reload() }
-                        .buttonStyle(.glass)
+                        .buttonStyle(BZButtonStyle(.primary))
                 }
-                .background(Theme.background)
+                .background(bz.bgContent)
             }
         }
         .fileDropTarget(pane: pane, directory: pane.path, app: app, banner: true)
@@ -68,12 +66,13 @@ struct PaneView: View {
 /// move to or from it.
 private struct PaneEdge: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let pane: PaneModel
 
     var body: some View {
         let active = transfers
         ZStack(alignment: .leading) {
-            Rectangle().fill(isActive ? Theme.accent.opacity(0.8) : Theme.hairline)
+            Rectangle().fill(isActive ? bz.accent : bz.separator)
                 .frame(height: isActive ? 2 : 1)
             if !active.isEmpty {
                 let total = active.reduce(Int64(0)) { $0 + $1.totalBytes }
@@ -82,7 +81,7 @@ private struct PaneEdge: View {
             }
         }
         .frame(height: 2, alignment: .top)
-        .animation(.easeOut(duration: 0.2), value: active.isEmpty)
+        .animation(BZ.Motion.standard, value: active.isEmpty)
     }
 
     /// Which pane menu commands act on; only meaningful with two panes.
@@ -101,17 +100,18 @@ private struct PaneEdge: View {
 struct ThinProgressLine: View {
     let fraction: Double?
     @State private var sweep = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Rectangle().fill(Theme.accent.opacity(0.2))
+                Rectangle().fill(bz.fillTrack)
                 if let fraction {
-                    Capsule().fill(Theme.accent)
-                        .frame(width: max(4, geo.size.width * fraction))
-                        .animation(.linear(duration: 0.25), value: fraction)
+                    Capsule().fill(bz.accent)
+                        .frame(width: max(BZ.Space.s1, geo.size.width * fraction))
+                        .animation(.linear(duration: BZ.Motion.base), value: fraction)
                 } else {
-                    Capsule().fill(Theme.accent)
+                    Capsule().fill(bz.accent)
                         .frame(width: geo.size.width * 0.25)
                         .offset(x: sweep ? geo.size.width : -geo.size.width * 0.25)
                         .onAppear {
@@ -129,43 +129,45 @@ struct ThinProgressLine: View {
 
 struct PaneTopBar: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
 
+    /// A 30 px control with 6 px above and below.
+    static let height = BZ.Size.controlMd + BZ.Space.s3
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: BZ.Space.s2) {
             LocationSwitcher(pane: pane)
             Spacer(minLength: 0)
             center
             Spacer(minLength: 0)
             trailing
         }
-        .padding(.horizontal, 10)
-        .frame(height: 44)
+        .padding(.horizontal, BZ.Space.s3)
+        .frame(height: Self.height)
     }
 
     @ViewBuilder private var center: some View {
         if pane.isServers {
-            Picker("", selection: $pane.browserTab) {
-                Label("Servers", systemImage: "globe").tag(BrowserTab.servers)
-                Label("Quick Connect", systemImage: "bolt.fill").tag(BrowserTab.quickConnect)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            BZSegmented(selection: $pane.browserTab, segments: [
+                .init(.servers, title: "Servers", symbol: "globe"),
+                .init(.quickConnect, title: "Quick Connect", symbol: "bolt.fill"),
+            ])
         } else if let session = pane.remote {
-            HStack(spacing: 10) {
-                ServerAvatar(server: session.config, size: 20)
+            HStack(spacing: BZ.Space.s2) {
+                ServerAvatar(server: session.config, size: BZ.Space.s5)
                 Text(session.title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(BZ.Font.headline)
+                    .foregroundStyle(bz.text)
                     .lineLimit(1)
                 Image(systemName: session.config.proto == .ftp ? "lock.open.fill" : "lock.fill")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(session.config.proto == .ftp ? Color.secondary : Color.green)
+                    .font(BZ.Font.caption)
+                    .foregroundStyle(session.config.proto == .ftp ? bz.text3 : bz.success)
                     .help(session.config.proto == .ftp ? "Not encrypted (FTP)" : "Encrypted (\(session.config.proto.shortLabel))")
             }
-            .padding(.leading, 12)
-            .padding(.trailing, 18)
-            .frame(height: 34)
+            .padding(.leading, BZ.Space.s1 + BZ.Space.s05)
+            .padding(.trailing, BZ.Space.s4)
+            .frame(height: BZ.Size.controlMd)
             .glassEffect(.regular, in: Capsule())
         } else {
             FavoritesBar(pane: pane)
@@ -189,21 +191,22 @@ struct PaneTopBar: View {
 
 /// A small round Liquid Glass button for pane headers.
 struct GlassIconButton: View {
-    static let size: CGFloat = 28
+    static let size = BZ.Size.controlMd
     let symbol: String
     let help: String
     var enabled = true
     let action: () -> Void
+    @Environment(\.bz) private var bz
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.system(size: BZ.Size.iconSm))
                 .frame(width: Self.size, height: Self.size)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? .primary : .tertiary)
+        .foregroundStyle(enabled ? bz.text : bz.textDisabled)
         .glassEffect(.regular.interactive(enabled), in: Circle())
         .disabled(!enabled)
         .help(help)
@@ -213,6 +216,7 @@ struct GlassIconButton: View {
 /// Home · Downloads · Desktop · Documents shortcuts for the local pane.
 private struct FavoritesBar: View {
     let pane: PaneModel
+    @Environment(\.bz) private var bz
 
     private var favorites: [(String, String, String)] {
         let home = FileManager.default.homeDirectoryForCurrentUser
@@ -233,26 +237,26 @@ private struct FavoritesBar: View {
     }
 
     private func bar(showTitles: Bool) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: BZ.Space.s05) {
             ForEach(favorites, id: \.2) { title, symbol, path in
                 let isOn = pane.path == path
                 Button { pane.navigate(to: path) } label: {
                     Group {
                         if showTitles { Label(title, systemImage: symbol) } else { Image(systemName: symbol) }
                     }
-                    .font(.system(size: 12, weight: isOn ? .semibold : .regular))
+                    .font(isOn ? BZ.Font.callout.weight(.semibold) : BZ.Font.callout)
                     .lineLimit(1)
-                    .padding(.horizontal, showTitles ? 10 : 8)
-                    .frame(height: 24)
-                    .background(isOn ? Color.primary.opacity(0.12) : .clear, in: Capsule())
-                    .foregroundStyle(isOn ? .primary : .secondary)
+                    .padding(.horizontal, showTitles ? BZ.Space.s3 : BZ.Space.s2)
+                    .frame(height: BZ.Size.controlSm + BZ.Space.s05)
+                    .background(isOn ? bz.fillPressed : .clear, in: Capsule())
+                    .foregroundStyle(isOn ? bz.text : bz.text2)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .help(title)
             }
         }
-        .padding(2)
+        .padding(BZ.Space.s05)
         .glassEffect(.regular, in: Capsule())
         .fixedSize()
     }
@@ -261,6 +265,7 @@ private struct FavoritesBar: View {
 /// Leading icon that switches what the pane shows (this Mac, servers, a server).
 struct LocationSwitcher: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let pane: PaneModel
 
     var body: some View {
@@ -276,7 +281,8 @@ struct LocationSwitcher: View {
             }
         } label: {
             Image(systemName: pane.source is LocalSource ? "laptopcomputer" : "globe")
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.system(size: BZ.Size.iconSm))
+                .foregroundStyle(bz.text)
                 .frame(width: GlassIconButton.size, height: GlassIconButton.size)
                 .contentShape(Circle())
         }
@@ -298,6 +304,7 @@ struct LocationSwitcher: View {
 
 struct PathBar: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
 
     /// Inside the home folder the crumbs start at home, like Transmit.
@@ -310,13 +317,13 @@ struct PathBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: BZ.Space.s2) {
             BackForwardPill(pane: pane)
             Button { pane.navigate(to: "/") } label: {
                 Image(systemName: pane.remote != nil ? "server.rack" : "internaldrive.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18, height: 20)
+                    .font(BZ.Font.callout)
+                    .foregroundStyle(bz.text2)
+                    .frame(width: BZ.Size.hitMin, height: BZ.Size.hitMin)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -324,13 +331,13 @@ struct PathBar: View {
 
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 3) {
+                    HStack(spacing: BZ.Space.s05) {
                         let crumbs = crumbs
                         ForEach(Array(crumbs.enumerated()), id: \.element) { index, dir in
                             if index > 0 {
                                 Image(systemName: "chevron.right")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(.tertiary)
+                                    .font(BZ.Font.caption.weight(.semibold))
+                                    .foregroundStyle(bz.text3)
                             }
                             if index == crumbs.count - 1 {
                                 currentFolderMenu(title: title(for: dir)).id(dir)
@@ -344,13 +351,13 @@ struct PathBar: View {
                 }
                 .onChange(of: pane.path) { proxy.scrollTo(pane.path, anchor: .trailing) }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: BZ.Space.s1)
             ViewOptionsMenu(pane: pane)
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 8)
-        .padding(.bottom, 6)
-        .frame(height: 34)
+        .padding(.leading, BZ.Space.s3)
+        .padding(.trailing, BZ.Space.s3)
+        .padding(.bottom, BZ.Space.s1 + BZ.Space.s05)
+        .frame(height: BZ.Size.tabbarHeight)
     }
 
     private func title(for dir: String) -> String {
@@ -371,11 +378,13 @@ struct PathBar: View {
                 NSPasteboard.general.setString(pane.path, forType: .string)
             }
         } label: {
-            HStack(spacing: 3) {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+            HStack(spacing: BZ.Space.s1) {
+                Text(title).font(BZ.Font.callout.weight(.semibold)).foregroundStyle(bz.text)
+                Image(systemName: "chevron.down").font(BZ.Font.caption.weight(.semibold)).foregroundStyle(bz.text3)
             }
-            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, BZ.Space.s1 + BZ.Space.s05)
+            .frame(height: BZ.Size.controlSm)
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -388,14 +397,18 @@ private struct PathSegment: View {
     let title: String
     let action: () -> Void
     @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12.5))
+                .font(BZ.Font.callout)
+                .foregroundStyle(hovering ? bz.text : bz.text2)
                 .lineLimit(1)
-                .padding(.horizontal, 4).padding(.vertical, 2)
-                .background(hovering ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .padding(.horizontal, BZ.Space.s1 + BZ.Space.s05)
+                .frame(height: BZ.Size.controlSm)
+                .background(hovering ? bz.fillHover : .clear, in: RoundedRectangle(cornerRadius: BZ.Radius.sm, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -405,6 +418,7 @@ private struct PathSegment: View {
 /// The grid icon at the end of the path bar: view mode and options.
 struct ViewOptionsMenu: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
 
     var body: some View {
@@ -434,8 +448,9 @@ struct ViewOptionsMenu: View {
             }
         } label: {
             Image(systemName: pane.viewMode.symbol)
-                .font(.system(size: 11.5, weight: .medium))
-                .frame(width: 34, height: 24)
+                .font(.system(size: BZ.Size.iconSm))
+                .foregroundStyle(bz.text)
+                .frame(width: BZ.Size.controlMd + BZ.Space.s1, height: BZ.Size.controlSm + BZ.Space.s05)
                 .contentShape(Capsule())
         }
         .menuStyle(.button)
@@ -450,11 +465,12 @@ struct ViewOptionsMenu: View {
 /// Back and forward in one glass capsule, like Finder.
 private struct BackForwardPill: View {
     let pane: PaneModel
+    @Environment(\.bz) private var bz
 
     var body: some View {
         HStack(spacing: 0) {
             arrow("chevron.left", help: "Back", enabled: !pane.back.isEmpty) { pane.goBack() }
-            Rectangle().fill(Color.primary.opacity(0.15)).frame(width: 1, height: 12)
+            Rectangle().fill(bz.borderStrong).frame(width: 1, height: BZ.Space.s3)
             arrow("chevron.right", help: "Forward", enabled: !pane.forward.isEmpty) { pane.goForward() }
         }
         .glassEffect(.regular.interactive(), in: Capsule())
@@ -463,12 +479,12 @@ private struct BackForwardPill: View {
     private func arrow(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 28, height: 24)
+                .font(BZ.Font.callout.weight(.semibold))
+                .frame(width: BZ.Size.controlMd, height: BZ.Size.controlSm + BZ.Space.s05)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? .primary : .quaternary)
+        .foregroundStyle(enabled ? bz.text : bz.textDisabled)
         .disabled(!enabled)
         .help(help)
     }
@@ -476,23 +492,24 @@ private struct BackForwardPill: View {
 
 struct PaneStatusBar: View {
     let pane: PaneModel
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: BZ.Space.s2) {
             if pane.isLoading || pane.columns.contains(where: \.isLoading) {
                 ProgressView().controlSize(.mini)
             }
-            Text(pane.statusText)
+            Text(pane.statusText).monospacedDigit()
             Spacer()
             if let session = pane.remote {
                 Label(session.config.proto.shortLabel, systemImage: session.config.proto == .ftp ? "lock.open" : "lock.fill")
             }
         }
-        .font(.system(size: 10.5))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .frame(height: 24)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+        .font(BZ.Font.caption)
+        .foregroundStyle(bz.text2)
+        .padding(.horizontal, BZ.Space.s3 + BZ.Space.s05)
+        .frame(height: BZ.Size.statusbarHeight)
+        .overlay(alignment: .top) { Rectangle().fill(bz.separator).frame(height: 1) }
     }
 }
 

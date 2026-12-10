@@ -133,7 +133,7 @@ final class AppModel {
     /// First connection to an SSH server: show its fingerprint, like `ssh` does.
     private func confirmHostKey(_ info: HostKeyInfo, server: ServerConfig) async -> Bool {
         await ask(AppDialog(symbol: "key.fill", title: "Trust “\(server.host)”?",
-                            message: "This is the first time you connect to this server. Make sure its key fingerprint matches the one your host gave you:",
+                            message: "This is the first time you connect to this server. Make sure its \(info.type) key fingerprint matches the one your host gave you:",
                             detail: info.fingerprint, confirmTitle: "Trust and Connect"))
     }
 
@@ -272,7 +272,7 @@ final class AppModel {
     func showToast(_ toast: Toast) {
         self.toast = toast
         Task {
-            try? await Task.sleep(for: .seconds(2.6))
+            try? await Task.sleep(for: .seconds(5))
             if self.toast?.id == toast.id { self.toast = nil }
         }
     }

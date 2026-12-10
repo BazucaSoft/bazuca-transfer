@@ -30,6 +30,8 @@ bundle: AppIcon.icon
 	cp Resources/Info.plist "$(TMP)/Contents/"
 	cp LICENSE "$(TMP)/Contents/Resources/"
 	cp Sources/CSSH2/libssh2/COPYING "$(TMP)/Contents/Resources/libssh2-LICENSE"
+	mkdir "$(TMP)/Contents/Resources/Fonts" && cp Design/Polvora/Fonts/*.ttf "$(TMP)/Contents/Resources/Fonts/"
+	cp Design/Polvora/Fonts/*-OFL.txt "$(TMP)/Contents/Resources/"
 	cp $(OPENSSL)/LICENSE.txt "$(TMP)/Contents/Resources/OpenSSL-LICENSE"
 	xcrun actool "$(CURDIR)/AppIcon.icon" --compile "$(CURDIR)/$(TMP)/Contents/Resources" --platform macosx --minimum-deployment-target 26.0 \
 		--app-icon AppIcon --output-partial-info-plist "$(CURDIR)/build.noindex/icon.plist" >/dev/null && rm build.noindex/icon.plist

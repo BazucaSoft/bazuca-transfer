@@ -1,3 +1,4 @@
+import BazucaDesign
 import SwiftUI
 
 struct ServersView: View {
@@ -5,6 +6,7 @@ struct ServersView: View {
     let pane: PaneModel
     @State private var selected: UUID?
     @Bindable private var settings = AppSettings.shared
+    @Environment(\.bz) private var bz
 
     private var servers: [ServerConfig] {
         let all = app.store.servers
@@ -26,12 +28,12 @@ struct ServersView: View {
                 }
             }
         }
-        .background(Theme.background)
+        .background(bz.bgContent)
     }
 
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 200), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 200), spacing: BZ.Space.s3)], spacing: BZ.Space.s3) {
                 ForEach(servers) { server in
                     ServerCard(server: server,
                                isSelected: selected == server.id,
@@ -40,14 +42,14 @@ struct ServersView: View {
                         .contextMenu { menu(for: server) }
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
+            .padding(.horizontal, BZ.Space.s5)
+            .padding(.vertical, BZ.Space.s4)
         }
     }
 
     private var list: some View {
         ScrollView {
-            LazyVStack(spacing: 2) {
+            LazyVStack(spacing: BZ.Space.s05) {
                 ForEach(servers) { server in
                     ServerRow(server: server,
                               isSelected: selected == server.id,
@@ -56,8 +58,8 @@ struct ServersView: View {
                         .contextMenu { menu(for: server) }
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, BZ.Space.s3)
+            .padding(.vertical, BZ.Space.s2)
         }
     }
 
@@ -82,67 +84,59 @@ struct ServersView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No Servers", systemImage: "globe")
-        } description: {
-            Text("Add a server, or import your Cyberduck bookmarks.")
-        } actions: {
+        BZEmptyState(symbol: "globe", title: "No servers yet",
+                     message: "Add a server, or import your Cyberduck bookmarks.") {
             Button("Import from Cyberduck") { app.store.importFromCyberduck() }
+                .buttonStyle(BZButtonStyle(.secondary))
             Button("New Server…") {
                 app.editingServer = ServerConfig(nickname: "", host: "", username: "", colorIndex: 0)
             }
+            .buttonStyle(BZButtonStyle(.primary))
         }
     }
 }
 
+/// `.bz-card` with the server's avatar, name, host and protocol.
 private struct ServerCard: View {
     let server: ServerConfig
     let isSelected: Bool
     let isConnecting: Bool
     @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        VStack(spacing: 9) {
+        let shape = RoundedRectangle(cornerRadius: BZ.Radius.lg, style: .continuous)
+        VStack(spacing: BZ.Space.s2) {
             ZStack {
-                ServerAvatar(server: server, size: 54)
+                ServerAvatar(server: server, size: BZ.Size.avatarLarge)
                 if isConnecting {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(.black.opacity(0.4))
-                        .frame(width: 54, height: 54)
-                    ProgressView().controlSize(.small).tint(.white)
+                    RoundedRectangle(cornerRadius: tileRadius(BZ.Size.avatarLarge), style: .continuous)
+                        .fill(bz.scrim)
+                        .frame(width: BZ.Size.avatarLarge, height: BZ.Size.avatarLarge)
+                    ProgressView().controlSize(.small)
                 }
             }
-            VStack(spacing: 2) {
+            VStack(spacing: BZ.Space.s05) {
                 Text(server.displayName)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(BZ.Font.headline)
+                    .foregroundStyle(bz.text)
                     .lineLimit(1)
                 Text(server.host)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .font(BZ.Font.caption.monospaced().weight(.regular))
+                    .foregroundStyle(bz.text3)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Text(server.proto.shortLabel)
-                .font(.system(size: 9, weight: .bold, design: .rounded))
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .foregroundStyle(.secondary)
-                .background(Color.primary.opacity(0.07), in: Capsule())
+            BZBadge(server.proto.shortLabel, .mono)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 16)
+        .padding(.horizontal, BZ.Space.s3)
+        .padding(.vertical, BZ.Space.s4)
         .frame(maxWidth: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(isSelected ? Theme.accent.opacity(0.18) : Color.primary.opacity(hovering ? 0.08 : 0.04))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(isSelected ? Theme.accent.opacity(0.8) : Color.primary.opacity(0.06), lineWidth: isSelected ? 1.5 : 1)
-        }
-        .scaleEffect(hovering && !isSelected ? 1.015 : 1)
-        .animation(.easeOut(duration: 0.15), value: hovering)
+        .background(isSelected ? bz.selection : hovering ? bz.surface2 : bz.surface1, in: shape)
+        .overlay { shape.strokeBorder(isSelected ? bz.accent : bz.border, lineWidth: 1) }
+        .animation(.easeOut(duration: BZ.Motion.fast), value: hovering)
         .onHover { hovering = $0 }
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(shape)
         .help("Double-click to connect")
     }
 }
@@ -151,43 +145,23 @@ private struct ServerRow: View {
     let server: ServerConfig
     let isSelected: Bool
     let isConnecting: Bool
-    @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        HStack(spacing: 12) {
+        BZListRow(title: server.displayName, detail: "\(server.username)@\(server.host)", isSelected: isSelected) {
             ZStack {
-                ServerAvatar(server: server, size: 30)
+                ServerAvatar(server: server, size: BZ.Size.avatar)
                 if isConnecting { ProgressView().controlSize(.small) }
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(server.displayName).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text("\(server.username)@\(server.host)")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            Spacer(minLength: 8)
+        } trailing: {
             if let used = server.lastUsed {
                 Text(used.formatted(.relative(presentation: .named)))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    .font(BZ.Font.caption)
+                    .foregroundStyle(bz.text3)
             }
-            Text(server.proto.shortLabel)
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(Color.primary.opacity(0.07), in: Capsule())
-                .frame(width: 52, alignment: .trailing)
+            BZBadge(server.proto.shortLabel, .mono)
+                .frame(width: BZ.Space.s12 + BZ.Space.s1, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? Theme.accent.opacity(0.2) : hovering ? Color.primary.opacity(0.05) : .clear)
-        )
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
         .help("Double-click to connect")
     }
 }
@@ -196,37 +170,32 @@ private struct ServerRow: View {
 /// count, filter and grid/list. Quick Connect shows a short hint instead.
 struct ServersBar: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
     @Bindable private var settings = AppSettings.shared
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: BZ.Space.s2) {
             if pane.browserTab == .servers {
-                Text("\(app.store.servers.count) Servers")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
+                BZSectionTitle("\(app.store.servers.count) Servers")
                 Spacer()
-                FilterField(text: $pane.serverQuery, prompt: "Filter").frame(width: 160)
-                Picker("", selection: $settings.serversLayout) {
-                    Image(systemName: "square.grid.2x2").tag(AppSettings.ServersLayout.grid).help("Icons")
-                    Image(systemName: "list.bullet").tag(AppSettings.ServersLayout.list).help("List")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+                BZSearchField(text: $pane.serverQuery, prompt: "Filter").frame(width: 160)
+                BZSegmented(selection: $settings.serversLayout, segments: [
+                    .init(.grid, symbol: "square.grid.2x2", help: "Icons"),
+                    .init(.list, symbol: "list.bullet", help: "List"),
+                ])
             } else {
                 Spacer()
                 Text("Connect once, or add the server to your list")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                    .font(BZ.Font.callout)
+                    .foregroundStyle(bz.text2)
                 Spacer()
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .padding(.bottom, 6)
-        .frame(height: 34)
+        .padding(.leading, BZ.Space.s4)
+        .padding(.trailing, BZ.Space.s3)
+        .padding(.bottom, BZ.Space.s1 + BZ.Space.s05)
+        .frame(height: BZ.Size.tabbarHeight)
     }
 }
 
@@ -234,6 +203,7 @@ struct ServersBar: View {
 
 struct QuickConnectView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let pane: PaneModel
     @State private var server = ServerConfig(nickname: "", host: "", username: "", initialPath: "")
     @State private var password = ""
@@ -241,16 +211,17 @@ struct QuickConnectView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                VStack(spacing: 10) {
-                    ProtocolIcon(proto: server.proto, size: 64)
+                VStack(spacing: BZ.Space.s3) {
+                    ProtocolIcon(proto: server.proto, size: BZ.Space.s16)
                     Text("Connect via \(server.proto.shortLabel)")
-                        .font(.system(size: 20, weight: .medium))
+                        .font(BZ.Font.title1)
+                        .foregroundStyle(bz.text)
                 }
-                .padding(.top, 36)
-                .padding(.bottom, 26)
+                .padding(.top, BZ.Space.s10)
+                .padding(.bottom, BZ.Space.s6)
 
-                VStack(spacing: 0) {
-                    FormLine("Protocol") {
+                BZFormGroup {
+                    BZFormRow("Protocol") {
                         Picker("", selection: $server.proto) {
                             ForEach(ServerProtocol.allCases) { proto in
                                 Text(proto.label).tag(proto)
@@ -260,48 +231,49 @@ struct QuickConnectView: View {
                         .fixedSize()
                         Spacer()
                     }
-                    FormLine("Address") {
-                        TextField("", text: $server.host, prompt: Text("ftp.example.com"))
-                        Text("Port").foregroundStyle(.secondary)
+                    BZFormRow("Address") {
+                        TextField("", text: $server.host, prompt: Text("ftp.example.com")).bzField(mono: true)
+                        Text("Port").font(BZ.Font.callout).foregroundStyle(bz.text2)
                         TextField("", value: $server.port, format: .number.grouping(.never))
-                            .frame(width: 48)
+                            .bzField(mono: true)
+                            .frame(width: BZ.Space.s16)
                     }
-                    FormLine("User Name") {
-                        TextField("", text: $server.username)
+                    BZFormRow("User Name") {
+                        TextField("", text: $server.username).bzField()
                     }
-                    FormLine("Password") {
+                    BZFormRow("Password") {
                         SecureField("", text: $password,
                                     prompt: Text(server.proto == .sftp ? "Optional with SSH keys" : ""))
+                            .bzField()
                     }
                     if server.proto == .sftp {
-                        FormLine("Key") {
+                        BZFormRow("Key") {
                             KeyFileField(path: $server.privateKeyPath)
                         }
                     }
-                    FormLine("Remote Path", dimmed: true) {
+                    BZFormRow("Remote Path") {
                         TextField("", text: $server.initialPath,
                                   prompt: Text(server.proto == .sftp ? "Home folder" : "/"))
+                            .bzField(mono: true)
                     }
                 }
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
 
-                HStack(spacing: 10) {
+                HStack(spacing: BZ.Space.s2) {
                     Spacer()
                     Button("Add to Servers") { connect(save: true) }
-                        .buttonStyle(.glass)
+                        .buttonStyle(BZButtonStyle(.secondary))
                         .disabled(!valid)
                     Button("Connect") { connect(save: false) }
-                        .buttonStyle(.glassProminent)
-                        .tint(.green)
+                        .buttonStyle(BZButtonStyle(.primary))
                         .keyboardShortcut(.defaultAction)
                         .disabled(!valid)
                 }
                 .controlSize(.large)
-                .padding(.top, 26)
+                .padding(.top, BZ.Space.s6)
             }
-            .frame(maxWidth: 460)
-            .padding(.horizontal, 28)
+            .frame(maxWidth: 480)
+            .padding(.horizontal, BZ.Space.s8)
+            .padding(.bottom, BZ.Space.s8)
             .frame(maxWidth: .infinity)
         }
         .onChange(of: server.proto) { old, new in
@@ -323,74 +295,28 @@ struct QuickConnectView: View {
     }
 }
 
-/// One underlined row of the Quick Connect form: right-aligned label, content.
-private struct FormLine<Content: View>: View {
-    let label: String
-    var dimmed = false
-    @ViewBuilder let content: Content
-
-    init(_ label: String, dimmed: Bool = false, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.dimmed = dimmed
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Text(label)
-                    .foregroundStyle(dimmed ? .tertiary : .secondary)
-                    .frame(width: 96, alignment: .trailing)
-                content
-            }
-            .frame(height: 36)
-            Rectangle().fill(Color.primary.opacity(0.1)).frame(height: 1)
-                .padding(.leading, 0)
-        }
-    }
-}
-
-struct FilterField: View {
-    @Binding var text: String
-    var prompt = "Filter"
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(.secondary)
-            TextField(prompt, text: $text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 12))
-            if !text.isEmpty {
-                Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 24)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-    }
-}
-
 /// Shows a chosen private key file, with Choose… / clear.
 struct KeyFileField: View {
     @Binding var path: String?
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "key.fill").foregroundStyle(path == nil ? Color.secondary : Color.green)
+        HStack(spacing: BZ.Space.s2) {
+            Image(systemName: "key.fill").foregroundStyle(path == nil ? bz.text3 : bz.success)
             Text(path.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "ssh-agent and ~/.ssh keys")
-                .foregroundStyle(path == nil ? .tertiary : .primary)
+                .font(path == nil ? BZ.Font.body : BZ.Font.mono)
+                .foregroundStyle(path == nil ? bz.text3 : bz.text)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer()
             if path != nil {
                 Button { path = nil } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(bz.text3)
+                    .help("Use ssh-agent and ~/.ssh keys")
             }
             Button("Choose…") { if let chosen = Self.choose() { path = chosen } }
+                .buttonStyle(BZButtonStyle(.secondary))
                 .controlSize(.small)
         }
     }

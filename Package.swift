@@ -34,9 +34,11 @@ let package = Package(
                 .linkedLibrary("z"),
             ]
         ),
+        // Pólvora, the design system shared by the Bazuca Soft apps (Design/Polvora).
+        .target(name: "BazucaDesign"),
         .executableTarget(
             name: "BazucaTransfer",
-            dependencies: ["CCurl", "CSSH2"]
+            dependencies: ["CCurl", "CSSH2", "BazucaDesign"]
         ),
         .testTarget(
             name: "BazucaTransferTests",

@@ -1,9 +1,11 @@
+import BazucaDesign
 import QuickLookThumbnailing
 import SwiftUI
 
 /// Icon view: large icons, with Quick Look thumbnails for local files.
 struct IconGridView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let pane: PaneModel
     @State private var anchor: String?
     @FocusState private var focused: Bool
@@ -12,7 +14,7 @@ struct IconGridView: View {
         let isLocal = !(pane.source?.isRemote ?? false)
         let items = pane.visibleItems
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112, maximum: 150), spacing: 8)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112, maximum: 150), spacing: BZ.Space.s2)], spacing: BZ.Space.s3) {
                 ForEach(items) { item in
                     IconTile(item: item, isLocal: isLocal, isSelected: pane.selection.contains(item.path),
                              isBusy: pane.busyPaths.contains(item.path),
@@ -26,7 +28,7 @@ struct IconGridView: View {
                         }
                 }
             }
-            .padding(14)
+            .padding(BZ.Space.s4)
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -63,7 +65,7 @@ struct IconGridView: View {
             if pane.isLoading && pane.items.isEmpty {
                 ProgressView().controlSize(.small)
             } else if !pane.isLoading && items.isEmpty && pane.error == nil {
-                Text(pane.filter.isEmpty ? "Empty Folder" : "No Matches").foregroundStyle(.tertiary)
+                Text(pane.filter.isEmpty ? "Empty Folder" : "No Matches").font(BZ.Font.body).foregroundStyle(bz.text3)
             }
         }
     }
@@ -105,43 +107,45 @@ private struct IconTile: View {
     var isBusy = false
     var rename: RenameActions?
     @State private var thumbnail: NSImage?
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: BZ.Space.s1 + BZ.Space.s05) {
             Group {
                 if let thumbnail {
                     Image(nsImage: thumbnail)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                        .clipShape(RoundedRectangle(cornerRadius: BZ.Radius.xs, style: .continuous))
+                        .bzShadow(bz.shadow1)
                 } else {
-                    FileIcon(item: item, local: isLocal, size: 64)
+                    FileIcon(item: item, local: isLocal, size: BZ.Space.s16)
                 }
             }
             .frame(width: 76, height: 68)
-            .padding(5)
-            .background(isSelected ? Color.primary.opacity(0.12) : .clear,
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(BZ.Space.s1)
+            .background(isSelected ? bz.selectionInactive : .clear,
+                        in: RoundedRectangle(cornerRadius: BZ.Radius.md, style: .continuous))
 
             if let rename {
-                InlineRenameField(name: item.name, isDirectory: item.isDirectory, fontSize: 11.5,
+                InlineRenameField(name: item.name, isDirectory: item.isDirectory, fontSize: BZ.FontSize.callout,
                                   alignment: .center, onCommit: rename.commit, onCancel: rename.cancel)
-                    .frame(width: 120, height: 17)
+                    .frame(width: 120, height: BZ.Size.iconMd + BZ.Space.s05)
             } else {
+                // Finder-style: the selected name sits on solid amber (text on amber is always onAccent).
                 Text(item.name)
-                    .font(.system(size: 11.5))
+                    .font(BZ.Font.callout)
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .foregroundStyle(isSelected ? .white : .primary)
-                    .background(isSelected ? Theme.accent : .clear,
-                                in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .padding(.horizontal, BZ.Space.s1 + BZ.Space.s05).padding(.vertical, BZ.Space.s05 / 2)
+                    .foregroundStyle(isSelected ? bz.onAccent : bz.text)
+                    .background(isSelected ? bz.accent : .clear,
+                                in: RoundedRectangle(cornerRadius: BZ.Radius.xs, style: .continuous))
             }
         }
         .overlay(alignment: .top) {
-            if isBusy { ProgressView().controlSize(.small).padding(.top, 30) }
+            if isBusy { ProgressView().controlSize(.small).padding(.top, BZ.Space.s8) }
         }
         .opacity(isBusy ? 0.5 : 1)
         .frame(maxWidth: .infinity)

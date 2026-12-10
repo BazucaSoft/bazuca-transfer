@@ -13,12 +13,10 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(showHidden, forKey: "showHidden") }
     }
 
-    /// Interface theme; "auto" follows the system's light or dark appearance.
-    var themeID = UserDefaults.standard.string(forKey: "theme") ?? "auto" {
-        didSet { UserDefaults.standard.set(themeID, forKey: "theme") }
+    /// Light, dark, or as the system is set.
+    var appearance = Appearance(storedID: UserDefaults.standard.string(forKey: "theme")) {
+        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "theme") }
     }
-
-    var theme: AppTheme { AppTheme.named(themeID) }
 
     var serversLayout = ServersLayout(rawValue: UserDefaults.standard.string(forKey: "serversLayout") ?? "") ?? .grid {
         didSet { UserDefaults.standard.set(serversLayout.rawValue, forKey: "serversLayout") }

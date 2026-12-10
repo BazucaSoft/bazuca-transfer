@@ -1,3 +1,4 @@
+import BazucaDesign
 import QuickLookThumbnailing
 import SwiftUI
 
@@ -32,7 +33,7 @@ struct ColumnBrowserView: View {
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
-        withAnimation(.easeOut(duration: 0.18)) {
+        withAnimation(BZ.Motion.standard) {
             if pane.previewItem != nil { proxy.scrollTo("preview", anchor: .trailing) }
             else if let last = pane.columns.last { proxy.scrollTo(last.id, anchor: .trailing) }
         }
@@ -44,6 +45,7 @@ struct ColumnBrowserView: View {
 /// all behave predictably.
 private struct ColumnList: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let pane: PaneModel
     let column: Column
     var focused: FocusState<UUID?>.Binding
@@ -73,13 +75,13 @@ private struct ColumnList: View {
                             }
                     }
                 }
-                .padding(.leading, 6)
-                .padding(.trailing, ColumnDivider.width + 4)
-                .padding(.vertical, 6)
+                .padding(.leading, BZ.Space.s2)
+                .padding(.trailing, ColumnDivider.width + BZ.Space.s1)
+                .padding(.vertical, BZ.Space.s2)
             }
             // The scroller runs inside the divider strip, above the resize grip.
-            .contentMargins(.bottom, ColumnDivider.gripHeight + 4, for: .scrollIndicators)
-            .contentMargins(.top, 4, for: .scrollIndicators)
+            .contentMargins(.bottom, ColumnDivider.gripHeight + BZ.Space.s1, for: .scrollIndicators)
+            .contentMargins(.top, BZ.Space.s1, for: .scrollIndicators)
             .background(alignment: .trailing) { ColumnDivider() }
             .overlay(alignment: .bottomTrailing) { ColumnResizeGrip(column: column, pane: pane) }
             .contentShape(Rectangle())
@@ -137,9 +139,9 @@ private struct ColumnList: View {
             if column.isLoading && column.items.isEmpty {
                 ProgressView().controlSize(.small)
             } else if let error = column.error {
-                Text(error).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+                Text(error).font(BZ.Font.caption).foregroundStyle(bz.text2).multilineTextAlignment(.center).padding(BZ.Space.s4)
             } else if !column.isLoading && items.isEmpty {
-                Text("Empty").font(.callout).foregroundStyle(.tertiary)
+                Text("Empty").font(BZ.Font.body).foregroundStyle(bz.text3)
             }
         }
         .fileDropTarget(pane: pane, directory: column.path, app: app)
@@ -206,41 +208,42 @@ private struct ColumnRow: View {
     var isBusy = false
     var rename: RenameActions?
     @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        let highlighted = isSelected && isFocused && rename == nil
-        HStack(spacing: 7) {
-            FileIcon(item: item, local: isLocal, size: 17)
+        HStack(spacing: BZ.Space.s2) {
+            FileIcon(item: item, local: isLocal, size: BZ.Size.iconMd)
             if let rename {
                 InlineRenameField(name: item.name, isDirectory: item.isDirectory,
                                   onCommit: rename.commit, onCancel: rename.cancel)
-                    .frame(height: 18)
+                    .frame(height: BZ.Size.iconMd + BZ.Space.s05)
             } else {
                 Text(item.name)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .foregroundStyle(highlighted ? AnyShapeStyle(.white) : item.isHidden ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    .foregroundStyle(item.isHidden ? bz.text2 : bz.text)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: BZ.Space.s1)
             if isBusy {
                 ProgressView().controlSize(.mini)
             } else if item.isDirectory {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(highlighted ? AnyShapeStyle(.white.opacity(0.9)) : isOpen ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                    .font(BZ.Font.caption.weight(.bold))
+                    .foregroundStyle(isOpen || isSelected ? bz.text2 : bz.text3)
             }
         }
-        .font(.system(size: 12.5))
-        .padding(.horizontal, 7)
-        .frame(height: 24)
+        .font(BZ.Font.body)
+        .padding(.horizontal, BZ.Space.s2)
+        .frame(height: BZ.Size.rowRegular)
         .background {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            // Amber while the column has the keyboard, grey otherwise (.bz-table selection).
+            RoundedRectangle(cornerRadius: BZ.Radius.sm, style: .continuous)
                 .fill(isSelected
-                      ? (isFocused ? Theme.accent : Color.primary.opacity(0.12))
-                      : hovering ? Color.primary.opacity(0.05) : .clear)
+                      ? (isFocused ? bz.selection : bz.selectionInactive)
+                      : hovering ? bz.fillHover : .clear)
         }
         .opacity(isBusy ? 0.45 : 1)
-        .animation(.easeOut(duration: 0.15), value: isBusy)
+        .animation(.easeOut(duration: BZ.Motion.fast), value: isBusy)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
     }
@@ -249,13 +252,14 @@ private struct ColumnRow: View {
 /// Finder-style column separator: a soft strip that hosts the column's
 /// scroller, with a grip at the bottom to drag the column wider or narrower.
 private struct ColumnDivider: View {
-    static let width: CGFloat = 13
-    static let gripHeight: CGFloat = 22
+    static let width = BZ.Space.s3 + 1
+    static let gripHeight = BZ.Size.controlSm
     static let inset: CGFloat = 1
+    @Environment(\.bz) private var bz
 
     var body: some View {
         RoundedRectangle(cornerRadius: Self.width / 2, style: .continuous)
-            .fill(Color.primary.opacity(0.06))
+            .fill(bz.fillHover)
             .frame(width: Self.width)
             .padding(.vertical, 3)
             .padding(.trailing, Self.inset)
@@ -269,14 +273,15 @@ private struct ColumnResizeGrip: View {
     let column: Column
     let pane: PaneModel
     @State private var startWidth: CGFloat?
+    @Environment(\.bz) private var bz
 
     var body: some View {
         // Static, like Finder's: two hairlines that only change the pointer.
-        HStack(spacing: 2) {
+        HStack(spacing: BZ.Space.s05) {
             Rectangle().frame(width: 1, height: 7)
             Rectangle().frame(width: 1, height: 7)
         }
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(bz.text3)
         .frame(width: ColumnDivider.width, height: ColumnDivider.gripHeight)
         .padding(.bottom, 3)
         .padding(.trailing, ColumnDivider.inset)
@@ -312,12 +317,14 @@ private struct ColumnResizeGrip: View {
 
     /// Wide enough for the longest visible name.
     private func fittingWidth(_ column: Column) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: 12.5)
+        let font = NSFont.systemFont(ofSize: BZ.FontSize.body)
         let longest = pane.visible(column.items)
             .map { ($0.name as NSString).size(withAttributes: [.font: font]).width }
             .max() ?? 0
-        // Row padding, icon, spacing, chevron, strip.
-        return (longest + 6 + 7 + 17 + 7 + 4 + 10 + 7 + ColumnDivider.width + 4 + 6).rounded(.up).clamped(to: Self.widthRange)
+        // List and row padding, icon, spacings, chevron, strip.
+        let rowPadding = 2 * BZ.Space.s2
+        let parts = BZ.Space.s2 + rowPadding + BZ.Size.iconMd + 2 * BZ.Space.s2 + BZ.Space.s1 + BZ.Space.s3
+        return (longest + parts + ColumnDivider.width + BZ.Space.s1 + BZ.Space.s2).rounded(.up).clamped(to: Self.widthRange)
     }
 }
 
@@ -333,62 +340,66 @@ extension Comparable {
 
 private struct PreviewColumn: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let item: FileItem
     let pane: PaneModel
     @State private var thumbnail: NSImage?
 
     var body: some View {
         let isLocal = !(pane.source?.isRemote ?? false)
-        VStack(spacing: 14) {
-            Spacer(minLength: 20)
+        VStack(spacing: BZ.Space.s3) {
+            Spacer(minLength: BZ.Space.s5)
             Group {
                 if let thumbnail {
                     Image(nsImage: thumbnail)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: BZ.Radius.sm, style: .continuous))
+                        .bzShadow(bz.shadow2)
                 } else {
                     FileIcon(item: item, local: isLocal, size: 128)
                 }
             }
             .frame(maxWidth: 180, maxHeight: 180)
 
-            VStack(spacing: 4) {
+            VStack(spacing: BZ.Space.s1) {
                 Text(item.name)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(BZ.Font.title3)
+                    .foregroundStyle(bz.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                 Text("\(item.kindDescription) · \(Format.size(item.size))")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                    .font(BZ.Font.callout)
+                    .foregroundStyle(bz.text2)
+                    .monospacedDigit()
             }
 
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+            Grid(alignment: .leading, horizontalSpacing: BZ.Space.s2, verticalSpacing: BZ.Space.s1 + BZ.Space.s05) {
                 GridRow {
-                    Text("Modified").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-                    Text(Format.date(item.modified))
+                    Text("Modified").foregroundStyle(bz.text2).gridColumnAlignment(.trailing)
+                    Text(Format.date(item.modified)).foregroundStyle(bz.text).monospacedDigit()
                 }
                 GridRow {
-                    Text("Where").foregroundStyle(.secondary)
-                    Text(Path.parent(item.path)).lineLimit(2).truncationMode(.middle)
+                    Text("Where").foregroundStyle(bz.text2)
+                    Text(Path.parent(item.path)).font(BZ.Font.mono).foregroundStyle(bz.text)
+                        .lineLimit(2).truncationMode(.middle)
                 }
             }
-            .font(.system(size: 11.5))
+            .font(BZ.Font.callout)
 
-            HStack(spacing: 8) {
+            HStack(spacing: BZ.Space.s2) {
                 Button("Open") { app.open(item, in: pane) }
+                    .buttonStyle(BZButtonStyle(.secondary))
                 if app.canSendBetweenPanes {
                     Button(pane.remote != nil ? "Download" : "Upload") {
                         app.sendToOtherPane([item], from: pane)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BZButtonStyle(.primary))
                 }
             }
-            .controlSize(.regular)
-            Spacer(minLength: 20)
+            Spacer(minLength: BZ.Space.s5)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, BZ.Space.s4)
         .frame(maxHeight: .infinity)
         .task(id: item.path) { await loadThumbnail(local: isLocal) }
     }

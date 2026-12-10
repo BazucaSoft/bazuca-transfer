@@ -1,4 +1,5 @@
 import AppKit
+import BazucaDesign
 import SwiftUI
 
 /// Finder-style in-place name editor. It takes focus when it appears, selects
@@ -7,7 +8,7 @@ import SwiftUI
 struct InlineRenameField: NSViewRepresentable {
     let name: String
     let isDirectory: Bool
-    var fontSize: CGFloat = 12.5
+    var fontSize = BZ.FontSize.body
     var alignment: NSTextAlignment = .left
     let onCommit: (String) -> Void
     let onCancel: () -> Void

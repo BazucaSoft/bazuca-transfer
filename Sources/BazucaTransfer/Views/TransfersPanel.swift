@@ -1,15 +1,17 @@
+import BazucaDesign
 import SwiftUI
 
 /// The Activity popover shown from the toolbar's transfers button.
 struct ActivityPopover: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
 
     var body: some View {
         let transfers = app.transfers
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.up.arrow.down").foregroundStyle(.blue)
-                Text("Activity").font(.system(size: 13, weight: .semibold))
+            HStack(spacing: BZ.Space.s2) {
+                Image(systemName: "arrow.up.arrow.down").foregroundStyle(bz.text2)
+                Text("Activity").font(BZ.Font.title3).foregroundStyle(bz.text)
                 Spacer()
                 Menu {
                     Button("Clear Finished") { transfers.clearFinished() }
@@ -21,29 +23,30 @@ struct ActivityPopover: View {
                 .menuIndicator(.visible)
                 .fixedSize()
                 Button("Clear") { transfers.clearFinished() }
+                    .buttonStyle(BZButtonStyle(.secondary))
                     .controlSize(.small)
                     .disabled(transfers.tasks.allSatisfy(\.isActive))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, BZ.Space.s4)
+            .padding(.vertical, BZ.Space.s3)
 
-            Divider()
+            Rectangle().fill(bz.separator).frame(height: 1)
 
             if transfers.tasks.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "tray").font(.system(size: 28)).foregroundStyle(.tertiary)
-                    Text("No Activity").font(.headline).foregroundStyle(.secondary)
+                VStack(spacing: BZ.Space.s2) {
+                    Image(systemName: "tray").font(.system(size: BZ.Space.s8)).foregroundStyle(bz.text3)
+                    Text("No activity").font(BZ.Font.headline).foregroundStyle(bz.text2)
                     Text("Drag files from Finder onto a server to upload them.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(BZ.Font.caption).foregroundStyle(bz.text3)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 36)
+                .padding(.vertical, BZ.Space.s10)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(transfers.tasks) { task in
                             ActivityRow(task: task)
-                            Divider().padding(.leading, 54)
+                            Rectangle().fill(bz.separator).frame(height: 1).padding(.leading, BZ.Space.s12 + BZ.Space.s1 + BZ.Space.s05)
                         }
                     }
                 }
@@ -56,30 +59,32 @@ struct ActivityPopover: View {
 
 private struct ActivityRow: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     let task: TransferTask
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: BZ.Space.s3) {
             ZStack(alignment: .bottomTrailing) {
                 FileIcon(item: FileItem(name: task.name, path: "/" + task.name, isDirectory: task.fileCount > 1),
-                         local: false, size: 30)
+                         local: false, size: BZ.Size.avatar + BZ.Space.s05)
                 Image(systemName: badge)
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(.white)
-                    .frame(width: 15, height: 15)
-                    .background(Circle().fill(tint))
-                    .offset(x: 4, y: 3)
+                    .font(BZ.Font.caption.weight(.black))
+                    .foregroundStyle(tint)
+                    .frame(width: BZ.Size.iconMd, height: BZ.Size.iconMd)
+                    .background(Circle().fill(soft))
+                    .background(Circle().fill(bz.surface1))
+                    .offset(x: BZ.Space.s1, y: BZ.Space.s1)
             }
-            .frame(width: 30, height: 30)
+            .frame(width: BZ.Size.avatar + BZ.Space.s05, height: BZ.Size.avatar + BZ.Space.s05)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(headline).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+            VStack(alignment: .leading, spacing: BZ.Space.s1) {
+                Text(headline).font(BZ.Font.headline).foregroundStyle(bz.text).lineLimit(1)
                 if task.state == .running || task.state == .queued {
-                    ProgressView(value: task.fraction).progressViewStyle(.linear).tint(tint)
+                    BZProgressBar(value: task.fraction)
                 }
                 Text(detail)
-                    .font(.system(size: 11))
-                    .foregroundStyle(isFailure ? Color.red : Color.secondary)
+                    .font(BZ.Font.caption)
+                    .foregroundStyle(isFailure ? bz.danger : bz.text2)
                     .lineLimit(2)
                     .monospacedDigit()
             }
@@ -88,24 +93,36 @@ private struct ActivityRow: View {
                 if task.isActive { task.cancel() } else { app.transfers.remove(task) }
             } label: {
                 Image(systemName: task.isActive ? "xmark.circle.fill" : "minus.circle")
-                    .font(.system(size: 14))
+                    .font(.system(size: BZ.Size.iconMd))
+                    .frame(width: BZ.Size.hitMin, height: BZ.Size.hitMin)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(bz.text3)
             .help(task.isActive ? "Stop" : "Remove")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, BZ.Space.s4)
+        .padding(.vertical, BZ.Space.s3)
     }
 
     private var isFailure: Bool { if case .failed = task.state { true } else { false } }
 
+    /// Amber while running, green when done (the badge symbol says which way it went).
     private var tint: Color {
         switch task.state {
-        case .done: .green
-        case .failed: .red
-        case .cancelled: .gray
-        default: task.direction == .upload ? .blue : .purple
+        case .done: bz.success
+        case .failed: bz.danger
+        case .cancelled: bz.text3
+        default: bz.accentText
+        }
+    }
+
+    private var soft: Color {
+        switch task.state {
+        case .done: bz.successSoft
+        case .failed: bz.dangerSoft
+        case .cancelled: bz.fillPressed
+        default: bz.accentSoft
         }
     }
 
@@ -158,6 +175,7 @@ private struct ActivityRow: View {
 /// Toolbar button: blue arrows, or a progress ring while transfers run.
 struct ActivityToolbarButton: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
 
     var body: some View {
         @Bindable var app = app
@@ -170,23 +188,22 @@ struct ActivityToolbarButton: View {
                     Text("Activity")
                 } icon: {
                     ZStack {
-                        Circle().stroke(Color.blue.opacity(0.25), lineWidth: 2.2)
+                        Circle().stroke(bz.fillTrack, lineWidth: 2.2)
                         Circle()
                             .trim(from: 0, to: max(0.03, transfers.overallFraction))
-                            .stroke(Color.blue, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                            .stroke(bz.accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                            .animation(.linear(duration: 0.2), value: transfers.overallFraction)
+                            .animation(.linear(duration: BZ.Motion.base), value: transfers.overallFraction)
                     }
-                    .frame(width: 15, height: 15)
+                    .frame(width: BZ.Size.iconMd, height: BZ.Size.iconMd)
                 }
             } else {
                 Label("Activity", systemImage: "arrow.up.arrow.down")
-                    .foregroundStyle(.blue)
             }
         }
         .help("Activity")
         .popover(isPresented: $app.showActivity, arrowEdge: .bottom) {
-            ActivityPopover().environment(app)
+            ActivityPopover().environment(app).bazucaTheme()
         }
     }
 }
@@ -198,7 +215,7 @@ struct ActivityHUD: View {
 
     var body: some View {
         let transfers = app.transfers
-        VStack(spacing: 8) {
+        VStack(alignment: .trailing, spacing: BZ.Space.s2) {
             ForEach(app.operations) { operation in
                 OperationCard(operation: operation)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -214,9 +231,9 @@ struct ActivityHUD: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.spring(duration: 0.35, bounce: 0.2), value: app.operations.map(\.id))
-        .animation(.spring(duration: 0.35, bounce: 0.2), value: transfers.current?.id)
-        .animation(.spring(duration: 0.35, bounce: 0.2), value: app.toast)
+        .animation(BZ.Motion.spring, value: app.operations.map(\.id))
+        .animation(BZ.Motion.spring, value: transfers.current?.id)
+        .animation(BZ.Motion.spring, value: app.toast)
         .onChange(of: transfers.activeCount, initial: true) { _, count in
             NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
         }
@@ -227,21 +244,23 @@ struct ActivityHUD: View {
 private struct ProgressRing: View {
     let fraction: Double
     let tint: Color
+    let track: Color
+    let ink: Color
     let symbol: String
 
     var body: some View {
         ZStack {
-            Circle().stroke(tint.opacity(0.22), lineWidth: 3)
+            Circle().stroke(track, lineWidth: 3)
             Circle()
                 .trim(from: 0, to: max(0.02, fraction))
                 .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.25), value: fraction)
+                .animation(.linear(duration: BZ.Motion.base), value: fraction)
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(tint)
+                .font(BZ.Font.caption.weight(.bold))
+                .foregroundStyle(ink)
         }
-        .frame(width: 30, height: 30)
+        .frame(width: BZ.Size.avatar + BZ.Space.s05, height: BZ.Size.avatar + BZ.Space.s05)
     }
 }
 
@@ -249,53 +268,52 @@ private struct TransferCard: View {
     let task: TransferTask
     let others: Int
     let overall: Double
+    @Environment(\.bz) private var bz
 
     var body: some View {
         let upload = task.direction == .upload
-        let tint: Color = upload ? .blue : .purple
-        HStack(spacing: 12) {
-            ProgressRing(fraction: overall, tint: tint, symbol: upload ? "arrow.up" : "arrow.down")
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+        HStack(spacing: BZ.Space.s3) {
+            ProgressRing(fraction: overall, tint: bz.accent, track: bz.fillTrack, ink: bz.accentText,
+                         symbol: upload ? "arrow.up" : "arrow.down")
+            VStack(alignment: .leading, spacing: BZ.Space.s05) {
+                HStack(spacing: BZ.Space.s1 + BZ.Space.s05) {
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(BZ.Font.headline)
+                        .foregroundStyle(bz.text)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Spacer(minLength: 4)
+                    Spacer(minLength: BZ.Space.s1)
                     Text("\(Int((overall * 100).rounded()))%")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(tint)
+                        .font(BZ.Font.callout.weight(.semibold))
+                        .foregroundStyle(bz.accentText)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
                 Text(detail)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .font(BZ.Font.caption)
+                    .foregroundStyle(bz.text2)
                     .lineLimit(1)
                     .monospacedDigit()
             }
             if others > 0 {
-                Text("+\(others)")
-                    .font(.system(size: 11, weight: .semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.1), in: Capsule())
+                BZBadge("+\(others)")
                     .help("\(others) more in the queue")
             }
             Button { task.cancel() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
-                    .frame(width: 22, height: 22)
-                    .background(Color.primary.opacity(0.1), in: Circle())
+                    .font(BZ.Font.caption.weight(.bold))
+                    .frame(width: BZ.Size.hitMin, height: BZ.Size.hitMin)
+                    .background(bz.fillPressed, in: Circle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(bz.text2)
             .help("Stop")
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 12)
-        .padding(.vertical, 9)
+        .padding(.leading, BZ.Space.s3)
+        .padding(.trailing, BZ.Space.s3)
+        .padding(.vertical, BZ.Space.s3)
         .frame(width: 420)
-        .glassEffect(.regular, in: Capsule())
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
         .help("Click to show all activity")
     }
 
@@ -323,58 +341,39 @@ private struct TransferCard: View {
 
 private struct OperationCard: View {
     let operation: FileOperation
+    @Environment(\.bz) private var bz
 
     var body: some View {
         let destructive = operation.symbol == "trash"
-        let tint: Color = destructive ? .red : Theme.accent
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(tint.opacity(0.15))
-                Image(systemName: operation.symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(tint)
-            }
-            .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 5) {
+        HStack(spacing: BZ.Space.s3) {
+            BZIconTile(symbol: operation.symbol,
+                       tint: destructive ? bz.danger : bz.accentText, soft: destructive ? bz.dangerSoft : bz.accentSoft)
+            VStack(alignment: .leading, spacing: BZ.Space.s1 + BZ.Space.s05) {
                 Text(operation.title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(BZ.Font.headline)
+                    .foregroundStyle(bz.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .contentTransition(.numericText())
                 if operation.names.count > 1 {
-                    ProgressView(value: operation.fraction).progressViewStyle(.linear).tint(tint)
+                    BZProgressBar(value: operation.fraction)
                 }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: BZ.Space.s1)
             if operation.names.count <= 1 { ProgressView().controlSize(.small) }
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 16)
-        .padding(.vertical, 9)
+        .padding(.horizontal, BZ.Space.s3 + BZ.Space.s05)
+        .padding(.vertical, BZ.Space.s3)
         .frame(width: 420)
-        .glassEffect(.regular, in: Capsule())
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
     }
 }
 
 private struct ToastCard: View {
     let toast: Toast
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: toast.symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .green)
-            Text(toast.text)
-                .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(1)
-                .truncationMode(.middle)
-        }
-        .padding(.leading, 12)
-        .padding(.trailing, 16)
-        .padding(.vertical, 9)
-        .frame(maxWidth: 420)
-        .fixedSize(horizontal: true, vertical: false)
-        .glassEffect(.regular, in: Capsule())
+        BZToast(symbol: toast.symbol, text: toast.text, tint: bz.success, soft: bz.successSoft)
     }
 }

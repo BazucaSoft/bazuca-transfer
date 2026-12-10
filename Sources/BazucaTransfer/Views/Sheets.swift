@@ -1,8 +1,13 @@
+import BazucaDesign
 import SwiftUI
+
+/// Sheet width from Pólvora's 480–560 range.
+let sheetWidth: CGFloat = 520
 
 struct ServerEditor: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.bz) private var bz
     @State var server: ServerConfig
     @State private var password = ""
     /// Icon file when the sheet opened; swapped icons are only deleted on Save.
@@ -12,88 +17,116 @@ struct ServerEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
+            HStack(spacing: BZ.Space.s3) {
                 AvatarPicker(server: $server)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(isNew ? "New Server" : server.displayName).font(.system(size: 16, weight: .bold))
+                VStack(alignment: .leading, spacing: BZ.Space.s05) {
+                    Text(isNew ? "New Server" : server.displayName)
+                        .font(BZ.Font.title2)
+                        .foregroundStyle(bz.text)
                     Text(server.host.isEmpty ? "Choose a protocol and enter the details." : server.host)
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .font(server.host.isEmpty ? BZ.Font.callout : BZ.Font.mono)
+                        .foregroundStyle(bz.text2)
                 }
                 Spacer()
-                HStack(spacing: 5) {
-                    ForEach(0..<ServerPalette.gradients.count, id: \.self) { index in
-                        Circle()
-                            .fill(ServerPalette.gradient(index))
-                            .frame(width: 15, height: 15)
-                            .overlay {
-                                if index == server.colorIndex % ServerPalette.gradients.count {
-                                    Circle().strokeBorder(.white, lineWidth: 2).padding(-1)
-                                }
-                            }
-                            .onTapGesture { server.colorIndex = index }
+                HStack(spacing: BZ.Space.s1 + BZ.Space.s05) {
+                    ForEach(0..<ServerPalette.labels.count, id: \.self) { index in
+                        let isOn = index == server.colorIndex % ServerPalette.labels.count
+                        Button { server.colorIndex = index } label: {
+                            Circle()
+                                .fill(ServerPalette.color(index))
+                                .frame(width: BZ.Size.iconSm, height: BZ.Size.iconSm)
+                                .overlay { Circle().strokeBorder(bz.border, lineWidth: 1) }
+                                .padding(BZ.Space.s05)
+                                .overlay { if isOn { Circle().strokeBorder(bz.text, lineWidth: 1.5) } }
+                                .frame(width: BZ.Size.hitMin - BZ.Space.s05, height: BZ.Size.hitMin)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(ServerPalette.labels[index].rawValue.capitalized)
                     }
                 }
             }
-            .padding(20)
+            .padding(.horizontal, BZ.Space.s5)
+            .padding(.top, BZ.Space.s5)
+            .padding(.bottom, BZ.Space.s4)
 
-            // Protocol tiles
-            HStack(spacing: 10) {
-                ForEach(ServerProtocol.allCases) { proto in
-                    ProtocolTile(proto: proto, isSelected: server.proto == proto) {
-                        if server.port == server.proto.defaultPort { server.port = proto.defaultPort }
-                        server.proto = proto
+            VStack(spacing: BZ.Space.s4) {
+                HStack(spacing: BZ.Space.s2) {
+                    ForEach(ServerProtocol.allCases) { proto in
+                        ProtocolTile(proto: proto, isSelected: server.proto == proto) {
+                            if server.port == server.proto.defaultPort { server.port = proto.defaultPort }
+                            server.proto = proto
+                        }
+                    }
+                }
+
+                BZFormGroup {
+                    BZFormRow("Name") {
+                        TextField("", text: $server.nickname, prompt: Text("My Website")).bzField()
+                    }
+                    BZFormRow("Address") {
+                        TextField("", text: $server.host, prompt: Text("ftp.example.com")).bzField(mono: true)
+                        TextField("", value: $server.port, format: .number.grouping(.never))
+                            .bzField(mono: true)
+                            .frame(width: BZ.Space.s16)
+                            .help("Port")
+                    }
+                    BZFormRow("User Name") {
+                        TextField("", text: $server.username).bzField()
+                    }
+                    BZFormRow("Password") {
+                        SecureField("", text: $password,
+                                    prompt: Text(isNew ? (server.proto == .sftp ? "Optional with SSH keys" : "") : "Unchanged"))
+                            .bzField()
+                            .help(server.proto == .sftp ? "Password, or the passphrase of the private key" : "")
+                    }
+                    if server.proto == .sftp {
+                        BZFormRow("Key") { KeyFileField(path: $server.privateKeyPath) }
+                    }
+                    BZFormRow("Remote Path") {
+                        TextField("", text: $server.initialPath,
+                                  prompt: Text(server.proto == .sftp ? "Home folder" : "/"))
+                            .bzField(mono: true)
+                    }
+                    if server.proto == .ftpes || server.proto == .ftps {
+                        BZFormRow("Certificate") {
+                            Toggle("Verify", isOn: $server.verifyCertificate)
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                            Spacer()
+                        }
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, BZ.Space.s5)
+            .padding(.bottom, BZ.Space.s5)
 
-            Form {
-                TextField("Name", text: $server.nickname, prompt: Text("My Website"))
-                HStack {
-                    TextField("Address", text: $server.host, prompt: Text("ftp.example.com"))
-                    TextField("Port", value: $server.port, format: .number.grouping(.never))
-                        .frame(width: 64)
-                        .labelsHidden()
-                }
-                TextField("User Name", text: $server.username)
-                SecureField(server.proto == .sftp ? "Password / Passphrase" : "Password", text: $password,
-                            prompt: Text(isNew ? (server.proto == .sftp ? "Optional with SSH keys" : "") : "Unchanged"))
-                if server.proto == .sftp {
-                    LabeledContent("Key") { KeyFileField(path: $server.privateKeyPath) }
-                }
-                TextField("Remote Path", text: $server.initialPath,
-                          prompt: Text(server.proto == .sftp ? "Home folder" : "/"))
-                if server.proto == .ftpes || server.proto == .ftps {
-                    Toggle("Verify certificate", isOn: $server.verifyCertificate)
-                }
-            }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-
-            HStack {
+            SheetFooter {
                 if !isNew {
                     Button("Delete", role: .destructive) {
                         app.store.remove(server)
                         dismiss()
                     }
+                    .buttonStyle(BZButtonStyle(.danger))
                 }
                 Spacer()
                 Button("Cancel") {
                     if server.iconFile != originalIcon { ServerIcons.remove(server.iconFile) }
                     dismiss()
                 }
+                .buttonStyle(BZButtonStyle(.secondary))
                 .keyboardShortcut(.cancelAction)
                 Button("Save & Connect") { save(connect: true) }
-                    .buttonStyle(.glass)
+                    .buttonStyle(BZButtonStyle(.secondary))
                     .disabled(!valid)
                 Button("Save") { save(connect: false) }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(BZButtonStyle(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(!valid)
             }
-            .padding(20)
         }
-        .frame(width: 520)
+        .frame(width: sheetWidth)
+        .background(bz.surface1)
         .onAppear { originalIcon = server.iconFile }
     }
 
@@ -115,32 +148,44 @@ struct ServerEditor: View {
     }
 }
 
+/// `.bz-sheet-footer`: buttons on the window background, under a hairline.
+struct SheetFooter<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.bz) private var bz
+
+    var body: some View {
+        HStack(spacing: BZ.Space.s2) { content }
+            .padding(.horizontal, BZ.Space.s5)
+            .padding(.vertical, BZ.Space.s3 + BZ.Space.s05)
+            .frame(maxWidth: .infinity)
+            .background(bz.bgWindow)
+            .overlay(alignment: .top) { Rectangle().fill(bz.separator).frame(height: 1) }
+    }
+}
+
 private struct ProtocolTile: View {
     let proto: ServerProtocol
     let isSelected: Bool
     let action: () -> Void
     @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BZ.Radius.md, style: .continuous)
         Button(action: action) {
-            VStack(spacing: 6) {
-                ProtocolIcon(proto: proto, size: 32)
+            VStack(spacing: BZ.Space.s1 + BZ.Space.s05) {
+                ProtocolIcon(proto: proto, size: BZ.Space.s8)
                 Text(proto.label)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(BZ.Font.caption)
+                    .foregroundStyle(isSelected ? bz.text : bz.text2)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 82)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isSelected ? Theme.accent.opacity(0.22) : hovering ? Color.primary.opacity(0.06) : Color.primary.opacity(0.03))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(isSelected ? Theme.accent : .clear, lineWidth: 1.5)
-            )
+            .padding(.vertical, BZ.Space.s1)
+            .background(isSelected ? bz.selection : hovering ? bz.fillPressed : bz.fillHover, in: shape)
+            .overlay { shape.strokeBorder(isSelected ? bz.accent : .clear, lineWidth: 1.5) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -153,6 +198,7 @@ private struct AvatarPicker: View {
     @Binding var server: ServerConfig
     @State private var targeted = false
     @State private var hovering = false
+    @Environment(\.bz) private var bz
 
     var body: some View {
         Menu {
@@ -161,19 +207,20 @@ private struct AvatarPicker: View {
                 Button("Use Initials") { server.iconFile = nil }
             }
         } label: {
-            ServerAvatar(server: server, size: 52)
+            ServerAvatar(server: server, size: BZ.Size.avatarLarge)
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: "photo.badge.plus")
-                        .font(.system(size: 10, weight: .semibold))
-                        .padding(4)
+                        .font(BZ.Font.caption)
+                        .foregroundStyle(bz.text)
+                        .padding(BZ.Space.s1)
                         .glassEffect(.regular, in: Circle())
                         .opacity(hovering || server.iconFile == nil ? 1 : 0)
-                        .offset(x: 5, y: 5)
+                        .offset(x: BZ.Space.s1, y: BZ.Space.s1)
                 }
                 .overlay {
                     if targeted {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(Theme.accent, lineWidth: 3)
+                        RoundedRectangle(cornerRadius: tileRadius(BZ.Size.avatarLarge), style: .continuous)
+                            .strokeBorder(bz.accent, lineWidth: 3)
                     }
                 }
         }
@@ -213,41 +260,50 @@ private struct AvatarPicker: View {
 struct PasswordSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.bz) private var bz
     let request: PasswordRequest
     @State private var password = ""
     @State private var username = ""
 
     var body: some View {
-        VStack(spacing: 16) {
-            ServerAvatar(server: request.server, size: 54)
-            VStack(spacing: 4) {
-                Text("Log in to \(request.server.displayName)").font(.headline)
-                Text(request.server.host).font(.callout).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            VStack(spacing: BZ.Space.s4) {
+                ServerAvatar(server: request.server, size: BZ.Size.avatarLarge)
+                VStack(spacing: BZ.Space.s1) {
+                    Text("Log in to \(request.server.displayName)").font(BZ.Font.title2).foregroundStyle(bz.text)
+                    Text(request.server.host).font(BZ.Font.mono).foregroundStyle(bz.text2)
+                }
+                if let hint = request.hint {
+                    Label(hint, systemImage: "exclamationmark.triangle.fill")
+                        .font(BZ.Font.callout)
+                        .foregroundStyle(bz.warning)
+                        .multilineTextAlignment(.center)
+                }
+                VStack(alignment: .leading, spacing: BZ.Space.s2) {
+                    TextField("", text: $username, prompt: Text("User Name")).bzField()
+                    SecureField("", text: $password, prompt: Text("Password"))
+                        .bzField()
+                        .onSubmit(connect)
+                    Text("The password is saved in your Keychain.")
+                        .font(BZ.Font.caption)
+                        .foregroundStyle(bz.text3)
+                }
+                .frame(width: 300)
             }
-            if let hint = request.hint {
-                Label(hint, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                    .multilineTextAlignment(.center)
-            }
-            VStack(spacing: 8) {
-                TextField("User Name", text: $username)
-                SecureField("Password", text: $password)
-                    .onSubmit(connect)
-            }
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 280)
-            Text("The password is saved in your Keychain.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+            .padding(BZ.Space.s6)
+            SheetFooter {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(BZButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
                 Button("Connect", action: connect)
+                    .buttonStyle(BZButtonStyle(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(password.isEmpty)
             }
         }
-        .padding(24)
-        .frame(width: 360)
+        .frame(width: 480)
+        .background(bz.surface1)
         .onAppear { username = request.server.username }
     }
 
@@ -266,27 +322,34 @@ struct PasswordSheet: View {
 
 struct NameSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.bz) private var bz
     let title: String
     let action: String
     @State var name: String
     let onCommit: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(.headline)
-            TextField("Name", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 320)
-                .onSubmit(commit)
-            HStack {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: BZ.Space.s3) {
+                Text(title).font(BZ.Font.title2).foregroundStyle(bz.text)
+                TextField("", text: $name, prompt: Text("Name"))
+                    .bzField(mono: true)
+                    .onSubmit(commit)
+            }
+            .padding(BZ.Space.s5)
+            SheetFooter {
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(BZButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
                 Button(action, action: commit)
+                    .buttonStyle(BZButtonStyle(.primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(20)
+        .frame(width: 480)
+        .background(bz.surface1)
     }
 
     private func commit() {

@@ -12,7 +12,7 @@ A native two-pane FTP, FTPS and SFTP client for macOS.
 - **Drag and drop** between panes and with Finder; transfers queue in the Activity panel (⌥⌘A).
 - Open, rename, new folder, go to folder, back/forward — the Finder shortcuts you already know.
 - **Imports Cyberduck bookmarks** (and their saved passwords).
-- Themes, custom server icons, and a protocol log per server for troubleshooting.
+- Light and dark appearance (or follow the system), custom server icons, and a protocol log per server for troubleshooting.
 - SSH host keys are checked against `~/.ssh/known_hosts` and its own list.
 
 ## Requirements
@@ -43,4 +43,6 @@ Optional `local.mk` (ignored by git), for example `SIGN = Apple Development` to 
 MIT — see [LICENSE](LICENSE). © 2026 Francisco Pedroso (Bazuca Soft).
 
 Includes [libssh2](https://libssh2.org) 1.11.1 (BSD, see `Sources/CSSH2/libssh2/COPYING`); release builds link
-[OpenSSL](https://www.openssl.org) (Apache License 2.0) and the system curl.
+[OpenSSL](https://www.openssl.org) (Apache License 2.0) and the system curl. The interface follows Pólvora, the Bazuca Soft
+design system (`Design/Polvora`), and uses the fonts [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and
+[Silkscreen](https://github.com/googlefonts/silkscreen) (SIL Open Font License, see `Design/Polvora/Fonts`).

@@ -1,8 +1,10 @@
+import BazucaDesign
 import SwiftUI
 
 /// List view with inline folder expansion (disclosure triangles).
 struct FileListView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
     @Bindable var pane: PaneModel
 
     var body: some View {
@@ -24,7 +26,7 @@ struct FileListView: View {
 
             TableColumn("Size", value: \.sizeSort) { row in
                 Text(row.item.isDirectory ? "•" : Format.size(row.item.size))
-                    .foregroundStyle(row.item.isDirectory ? .tertiary : .secondary)
+                    .foregroundStyle(row.item.isDirectory ? bz.text3 : bz.text2)
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -32,7 +34,7 @@ struct FileListView: View {
 
             TableColumn("Date", value: \.modifiedSort) { row in
                 Text(Format.date(row.item.modified))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(bz.text2)
                     .monospacedDigit()
             }
             .width(min: 124, ideal: 132, max: 170)
@@ -43,7 +45,8 @@ struct FileListView: View {
         }
         .tableStyle(.inset(alternatesRowBackgrounds: false))
         .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 24)
+        .font(BZ.Font.body)
+        .environment(\.defaultMinListRowHeight, BZ.Size.rowRegular)
         .contextMenu(forSelectionType: String.self) { ids in
             FileContextMenu(items: pane.items(for: ids), pane: pane)
         } primaryAction: { ids in
@@ -92,7 +95,8 @@ struct FileListView: View {
                 ProgressView().controlSize(.small)
             } else if !pane.isLoading && rows.isEmpty && pane.error == nil {
                 Text(pane.filter.isEmpty ? "Empty Folder" : "No Matches")
-                    .foregroundStyle(.tertiary)
+                    .font(BZ.Font.body)
+                    .foregroundStyle(bz.text3)
             }
         }
     }
@@ -105,42 +109,43 @@ private struct NameCell: View {
     var isBusy = false
     var rename: RenameActions?
     let toggle: () -> Void
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        HStack(spacing: 5) {
-            Color.clear.frame(width: CGFloat(row.depth) * 16, height: 1)
+        HStack(spacing: BZ.Space.s1 + BZ.Space.s05) {
+            Color.clear.frame(width: CGFloat(row.depth) * BZ.Space.s4, height: 1)
             if row.item.isDirectory {
                 Button(action: toggle) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.secondary)
+                        .font(BZ.Font.caption.weight(.bold))
+                        .foregroundStyle(bz.text2)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .animation(.easeOut(duration: 0.12), value: isExpanded)
-                        .frame(width: 12, height: 16)
+                        .animation(.easeOut(duration: BZ.Motion.fast), value: isExpanded)
+                        .frame(width: BZ.Space.s3, height: BZ.Size.iconMd)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             } else {
-                Color.clear.frame(width: 12, height: 1)
+                Color.clear.frame(width: BZ.Space.s3, height: 1)
             }
-            FileIcon(item: row.item, local: isLocal, size: 17)
+            FileIcon(item: row.item, local: isLocal, size: BZ.Size.iconMd)
             if let rename {
                 InlineRenameField(name: row.name, isDirectory: row.item.isDirectory,
                                   onCommit: rename.commit, onCancel: rename.cancel)
-                    .frame(height: 18)
+                    .frame(height: BZ.Size.iconMd + BZ.Space.s05)
             } else {
                 Text(row.name)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .foregroundStyle(row.item.isHidden ? .secondary : .primary)
+                    .foregroundStyle(row.item.isHidden ? bz.text2 : bz.text)
             }
             if isBusy {
-                Spacer(minLength: 4)
+                Spacer(minLength: BZ.Space.s1)
                 ProgressView().controlSize(.mini)
             }
         }
         .opacity(isBusy ? 0.45 : 1)
-        .animation(.easeOut(duration: 0.15), value: isBusy)
+        .animation(.easeOut(duration: BZ.Motion.fast), value: isBusy)
     }
 }
 
@@ -161,6 +166,7 @@ private struct FileRowDropTarget: ViewModifier {
     let pane: PaneModel
     let app: AppModel
     @State private var targeted = false
+    @Environment(\.bz) private var bz
 
     func body(content: Content) -> some View {
         if item.isDirectory {
@@ -177,9 +183,9 @@ private struct FileRowDropTarget: ViewModifier {
                 }
                 .background {
                     if targeted {
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(Theme.accent.opacity(0.25))
-                            .padding(.horizontal, -4)
+                        RoundedRectangle(cornerRadius: BZ.Radius.sm, style: .continuous)
+                            .fill(bz.selection)
+                            .padding(.horizontal, -BZ.Space.s1)
                     }
                 }
         } else {

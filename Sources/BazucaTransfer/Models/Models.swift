@@ -42,16 +42,6 @@ enum ServerProtocol: String, Codable, CaseIterable, Identifiable {
         case .sftp: "terminal.fill"
         }
     }
-
-    /// Tile gradient (top, bottom): grey for plain FTP, blue for TLS, green for SSH.
-    var tint: [(Double, Double, Double)] {
-        switch self {
-        case .ftp: [(0.66, 0.68, 0.73), (0.45, 0.47, 0.53)]
-        case .ftpes: [(0.35, 0.72, 1.0), (0.16, 0.48, 0.92)]
-        case .ftps: [(0.45, 0.60, 1.0), (0.30, 0.36, 0.90)]
-        case .sftp: [(0.42, 0.86, 0.48), (0.18, 0.66, 0.32)]
-        }
-    }
 }
 
 struct ServerConfig: Codable, Identifiable, Hashable {

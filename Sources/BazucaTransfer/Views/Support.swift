@@ -1,4 +1,5 @@
 import AppKit
+import BazucaDesign
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -47,25 +48,21 @@ struct FileIcon: View {
 // MARK: - Server avatars
 
 enum ServerPalette {
-    static let gradients: [[Color]] = [
-        [Color(red: 0.25, green: 0.52, blue: 1.0), Color(red: 0.45, green: 0.30, blue: 0.95)],
-        [Color(red: 1.0, green: 0.45, blue: 0.40), Color(red: 1.0, green: 0.65, blue: 0.25)],
-        [Color(red: 0.15, green: 0.75, blue: 0.65), Color(red: 0.30, green: 0.80, blue: 0.40)],
-        [Color(red: 0.80, green: 0.35, blue: 0.90), Color(red: 1.0, green: 0.40, blue: 0.65)],
-        [Color(red: 1.0, green: 0.70, blue: 0.20), Color(red: 1.0, green: 0.50, blue: 0.20)],
-        [Color(red: 0.20, green: 0.70, blue: 0.95), Color(red: 0.25, green: 0.85, blue: 0.85)],
-        [Color(red: 0.45, green: 0.50, blue: 0.60), Color(red: 0.25, green: 0.30, blue: 0.40)],
-    ]
+    /// Pólvora labels, in the order of the gradients servers were given before (colorIndex keeps its colour).
+    static let labels: [BZ.Label] = [.blue, .coral, .teal, .violet, .amber, .green, .graphite, .pink]
 
-    static func gradient(_ index: Int) -> LinearGradient {
-        let colors = gradients[abs(index) % gradients.count]
-        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    static func color(_ index: Int) -> Color { labels[abs(index) % labels.count].color }
+}
+
+/// Square tiles (avatars, protocol icons) round like `.bz-avatar`: 8 when small, 12 when large.
+func tileRadius(_ size: CGFloat) -> CGFloat {
+    size < BZ.Size.controlSm ? BZ.Radius.sm : size < BZ.Size.avatarLarge - BZ.Space.s2 ? BZ.Radius.md : BZ.Radius.lg
 }
 
 struct ServerAvatar: View {
     let server: ServerConfig
-    var size: CGFloat = 52
+    var size: CGFloat = BZ.Size.avatarLarge
+    @Environment(\.bz) private var bz
 
     private var initials: String {
         let words = server.displayName.split(whereSeparator: { $0 == " " || $0 == "." || $0 == "-" })
@@ -74,38 +71,26 @@ struct ServerAvatar: View {
     }
 
     var body: some View {
-        if let image = ServerIcons.image(named: server.iconFile) {
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fill)
-                .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                        .strokeBorder(.white.opacity(0.15), lineWidth: 1)
-                }
-                .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
-        } else {
-            initialsTile
+        let shape = RoundedRectangle(cornerRadius: tileRadius(size), style: .continuous)
+        Group {
+            if let image = ServerIcons.image(named: server.iconFile) {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                // .bz-avatar: label colour with dark initials (onAccent reads on every label).
+                shape.fill(ServerPalette.color(server.colorIndex))
+                    .overlay {
+                        Text(initials.isEmpty ? "?" : initials)
+                            .font(.system(size: size * 0.38, weight: .bold))
+                            .foregroundStyle(bz.onAccent)
+                    }
+            }
         }
-    }
-
-    private var initialsTile: some View {
-        RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-            .fill(ServerPalette.gradient(server.colorIndex))
-            .overlay {
-                Text(initials.isEmpty ? "?" : initials)
-                    .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                    .strokeBorder(.white.opacity(0.25), lineWidth: 1)
-            }
-            .frame(width: size, height: size)
-            .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(bz.border, lineWidth: 1) }
     }
 }
 
@@ -216,6 +201,7 @@ struct FileDropTarget: ViewModifier {
     let app: AppModel
     var showsBanner = false
     @State private var targeted = false
+    @Environment(\.bz) private var bz
 
     func body(content: Content) -> some View {
         content
@@ -230,25 +216,26 @@ struct FileDropTarget: ViewModifier {
             }
             .overlay {
                 if targeted && pane.source != nil {
-                    RoundedRectangle(cornerRadius: showsBanner ? 10 : 5, style: .continuous)
-                        .fill(Theme.accent.opacity(0.08))
-                        .strokeBorder(Theme.accent, lineWidth: showsBanner ? 2.5 : 1.5)
-                        .padding(showsBanner ? 6 : 0)
+                    RoundedRectangle(cornerRadius: showsBanner ? BZ.Radius.lg : BZ.Radius.sm, style: .continuous)
+                        .fill(bz.accentSoft)
+                        .strokeBorder(bz.accent, lineWidth: 2)
+                        .padding(showsBanner ? BZ.Space.s2 : 0)
                         .overlay(alignment: .bottom) {
                             if showsBanner {
                                 Label(pane.remote != nil ? "Upload to “\(Path.name(directory))”" : "Drop into “\(Path.name(directory))”",
                                       systemImage: pane.remote != nil ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                                    .font(.callout.weight(.semibold))
-                                    .padding(.horizontal, 16).padding(.vertical, 9)
+                                    .font(BZ.Font.headline)
+                                    .foregroundStyle(bz.text)
+                                    .padding(.horizontal, BZ.Space.s4).padding(.vertical, BZ.Space.s2)
                                     .glassEffect(.regular, in: Capsule())
-                                    .padding(16)
+                                    .padding(BZ.Space.s4)
                             }
                         }
                         .allowsHitTesting(false)
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.12), value: targeted)
+            .animation(.easeOut(duration: BZ.Motion.fast), value: targeted)
     }
 }
 
@@ -260,30 +247,30 @@ extension View {
 
 // MARK: - Protocol icon
 
-/// A glossy rounded tile with a white glyph, one colour per protocol family.
+/// A tile in the protocol's label colour: graphite for plain FTP, blue for TLS, green for SSH.
 struct ProtocolIcon: View {
     let proto: ServerProtocol
-    var size: CGFloat = 44
+    var size: CGFloat = BZ.Size.avatarLarge
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        let colors = proto.tint.map { Color(red: $0.0, green: $0.1, blue: $0.2) }
-        RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-            .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                    .fill(LinearGradient(colors: [.white.opacity(0.25), .clear], startPoint: .top, endPoint: .center))
-            }
+        RoundedRectangle(cornerRadius: tileRadius(size), style: .continuous)
+            .fill(proto.colorLabel.color)
             .overlay {
                 Image(systemName: proto.symbol)
-                    .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-                    .strokeBorder(.white.opacity(0.2), lineWidth: 1)
+                    .font(.system(size: size * 0.44, weight: .semibold))
+                    .foregroundStyle(bz.onAccent)
             }
             .frame(width: size, height: size)
-            .shadow(color: colors.last!.opacity(0.35), radius: size * 0.12, y: size * 0.05)
+    }
+}
+
+extension ServerProtocol {
+    var colorLabel: BZ.Label {
+        switch self {
+        case .ftp: .graphite
+        case .ftpes, .ftps: .blue
+        case .sftp: .green
+        }
     }
 }

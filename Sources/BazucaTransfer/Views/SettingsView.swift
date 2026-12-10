@@ -1,3 +1,4 @@
+import BazucaDesign
 import SwiftUI
 
 struct SettingsView: View {
@@ -19,7 +20,7 @@ struct SettingsView: View {
                 .tabItem { Label("Advanced", systemImage: "wrench.and.screwdriver") }
                 .tag("advanced")
         }
-        .frame(width: 520)
+        .frame(width: sheetWidth)
     }
 }
 
@@ -29,6 +30,7 @@ private struct GeneralSettings: View {
     @AppStorage("defaultViewMode") private var defaultView = ViewMode.list.rawValue
     @Bindable private var settings = AppSettings.shared
     @State private var importMessage: String?
+    @Environment(\.bz) private var bz
 
     var body: some View {
         Form {
@@ -48,104 +50,119 @@ private struct GeneralSettings: View {
             }
             Toggle("Show hidden files", isOn: $settings.showHidden)
             LabeledContent("Cyberduck:") {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: BZ.Space.s1) {
                     Button("Import Bookmarks") {
                         let added = ServerStore.shared.importFromCyberduck()
                         importMessage = added == 0 ? "No new bookmarks found." : "Imported \(added) server\(added == 1 ? "" : "s")."
                     }
                     if let importMessage {
-                        Text(importMessage).font(.caption).foregroundStyle(.secondary)
+                        Text(importMessage).font(BZ.Font.caption).foregroundStyle(bz.text2)
                     }
                 }
             }
         }
-        .padding(20)
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 private struct AppearanceSettings: View {
     @Bindable private var settings = AppSettings.shared
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                section("Follow the system", [AppTheme.automatic])
-                section("Light", AppTheme.light)
-                section("Dark", AppTheme.dark)
-                section("Light · Bold", AppTheme.lightBold)
-                section("Dark · Bold", AppTheme.darkBold)
-            }
-            .padding(20)
-        }
-        .frame(height: 520)
-    }
-
-    private func section(_ title: String, _ themes: [AppTheme]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                ForEach(themes) { theme in
-                    ThemeCard(theme: theme, isSelected: settings.themeID == theme.id)
-                        .onTapGesture { settings.themeID = theme.id }
+        VStack(alignment: .leading, spacing: BZ.Space.s3) {
+            Text("Appearance").font(BZ.Font.title3).foregroundStyle(bz.text)
+            HStack(spacing: BZ.Space.s4) {
+                ForEach(Appearance.allCases) { appearance in
+                    Button { settings.appearance = appearance } label: {
+                        AppearanceCard(appearance: appearance, isSelected: settings.appearance == appearance)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            Text("Automatic follows the light or dark setting of macOS.")
+                .font(BZ.Font.caption)
+                .foregroundStyle(bz.text2)
         }
+        .padding(BZ.Space.s6)
     }
 }
 
-/// A tiny window drawn in the theme's colours.
-private struct ThemeCard: View {
-    let theme: AppTheme
+/// A tiny window drawn with the Pólvora palette it stands for.
+private struct AppearanceCard: View {
+    let appearance: Appearance
     let isSelected: Bool
+    @Environment(\.bz) private var bz
 
     var body: some View {
-        VStack(spacing: 6) {
-            VStack(spacing: 0) {
-                HStack(spacing: 3) {
-                    ForEach([Color.red, .yellow, .green], id: \.self) { Circle().fill($0).frame(width: 5, height: 5) }
-                    Spacer()
+        VStack(spacing: BZ.Space.s2) {
+            Group {
+                switch appearance {
+                case .light: preview(.light)
+                case .dark: preview(.dark)
+                case .automatic:
+                    // Half light, half dark.
+                    preview(.light).overlay {
+                        preview(.dark).mask {
+                            GeometryReader { geo in
+                                SwiftUI.Path { p in
+                                    p.move(to: CGPoint(x: geo.size.width, y: 0))
+                                    p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                                    p.addLine(to: CGPoint(x: 0, y: geo.size.height))
+                                    p.closeSubpath()
+                                }
+                            }
+                        }
+                    }
                 }
-                .padding(.horizontal, 6)
-                .frame(height: 18)
-                .background(theme.chromeStyle)
-                VStack(alignment: .leading, spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.25)).frame(width: 60, height: 5)
-                    RoundedRectangle(cornerRadius: 3).fill(theme.accent).frame(height: 9)
-                    RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.25)).frame(width: 48, height: 5)
-                }
-                .padding(7)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(theme.background)
             }
-            .frame(height: 70)
-            .environment(\.colorScheme, theme.colorScheme ?? .light)
-            .overlay { if theme.base == nil { autoOverlay } }
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(height: 80)
+            .clipShape(RoundedRectangle(cornerRadius: BZ.Radius.md, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(isSelected ? Theme.accent : Color.primary.opacity(0.15), lineWidth: isSelected ? 2.5 : 1)
+                RoundedRectangle(cornerRadius: BZ.Radius.md, style: .continuous)
+                    .strokeBorder(isSelected ? bz.accent : bz.borderStrong, lineWidth: isSelected ? 2 : 1)
             }
-            Text(theme.name).font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: BZ.Radius.md, style: .continuous)
+                        .stroke(bz.focusRing, lineWidth: 3).padding(-1.5)
+                }
+            }
+            Text(appearance.title)
+                .font(isSelected ? BZ.Font.callout.weight(.semibold) : BZ.Font.callout)
+                .foregroundStyle(isSelected ? bz.text : bz.text2)
         }
         .contentShape(Rectangle())
     }
 
-    /// Automatic shows half light, half dark.
-    private var autoOverlay: some View {
-        GeometryReader { geo in
-            SwiftUI.Path { p in
-                p.move(to: CGPoint(x: geo.size.width, y: 0))
-                p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
-                p.addLine(to: CGPoint(x: 0, y: geo.size.height))
-                p.closeSubpath()
+    private func preview(_ palette: BZPalette) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: BZ.Space.s05 + 1) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(palette.fillTrack).frame(width: 5, height: 5) }
+                Spacer()
             }
-            .fill(Color(white: 0.13))
+            .padding(.horizontal, BZ.Space.s2)
+            .frame(height: BZ.Space.s5)
+            .background(palette.bgWindow)
+            VStack(alignment: .leading, spacing: BZ.Space.s1) {
+                Capsule().fill(palette.text3).frame(width: 60, height: 5)
+                RoundedRectangle(cornerRadius: BZ.Radius.xs / 2).fill(palette.selection).frame(height: 9)
+                Capsule().fill(palette.text3).frame(width: 48, height: 5)
+                Spacer(minLength: 0)
+                RoundedRectangle(cornerRadius: BZ.Radius.xs / 2).fill(palette.accent).frame(width: 30, height: 9)
+            }
+            .padding(BZ.Space.s2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(palette.bgContent)
         }
     }
 }
 
 private struct TransferSettings: View {
     @AppStorage("transferConnections") private var connections = 3
+    @Environment(\.bz) private var bz
 
     var body: some View {
         Form {
@@ -153,15 +170,19 @@ private struct TransferSettings: View {
                 ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
             }
             Text("More connections make many small files faster. Some hosts limit how many connections you can open.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(BZ.Font.caption)
+                .foregroundStyle(bz.text2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 private struct AdvancedSettings: View {
+    @Environment(\.bz) private var bz
+
     var body: some View {
         Form {
             LabeledContent("Connection logs:") {
@@ -171,8 +192,8 @@ private struct AdvancedSettings: View {
                 }
             }
             Text("Logs record the conversation with each server. Passwords are never written.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(BZ.Font.caption)
+                .foregroundStyle(bz.text2)
             LabeledContent("Download cache:") {
                 Button("Empty") {
                     let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -181,6 +202,8 @@ private struct AdvancedSettings: View {
                 }
             }
         }
-        .padding(20)
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

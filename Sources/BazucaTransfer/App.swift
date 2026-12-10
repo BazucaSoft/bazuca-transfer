@@ -1,4 +1,5 @@
 import AppKit
+import BazucaDesign
 import SwiftUI
 
 @main
@@ -15,13 +16,31 @@ struct BazucaTransferApp: App {
 
         Settings {
             SettingsView()
-                .preferredColorScheme(Theme.current.colorScheme)
+                .bazucaTheme()
+                .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
         }
+
+        Window("About Bazuca Transfer", id: "about") {
+            AboutView()
+                .bazucaTheme()
+                .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        // swift run: no app bundle, so take the fonts from the source tree.
+        BZ.registerFonts(in: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().appendingPathComponent("../../Design/Polvora/Fonts").standardized)
+        #else
+        if let resources = Bundle.main.resourceURL { BZ.registerFonts(in: resources.appendingPathComponent("Fonts")) }
+        #endif
         // Needed when launched as a bare executable (swift run).
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -48,7 +67,9 @@ struct WindowRoot: View {
         ContentView()
             .environment(app)
             .focusedSceneValue(\.appModel, app)
-            // Small enough to tile to half (or a quarter) of a laptop screen.
+            .bazucaTheme()
+            .preferredColorScheme(AppSettings.shared.appearance.colorScheme)
+            // Below Pólvora's 720 × 480 on purpose: small enough to tile to a quarter of a laptop screen.
             .frame(minWidth: 600, minHeight: 400)
     }
 }
@@ -56,15 +77,18 @@ struct WindowRoot: View {
 struct ContentView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.bz) private var bz
 
     var body: some View {
         @Bindable var app = app
         panes
-            .overlay(alignment: .bottom) { ActivityHUD().padding(.bottom, 34) }
+            .overlay(alignment: .bottomTrailing) {
+                ActivityHUD()
+                    .padding(.bottom, BZ.Size.statusbarHeight + BZ.Space.s3)
+                    .padding(.trailing, BZ.Space.s4)
+            }
             .overlay { DialogOverlay() }
-            .background(Theme.chrome.ignoresSafeArea())
-            .tint(Theme.accent)
-            .preferredColorScheme(Theme.current.colorScheme)
+            .background(bz.bgWindow.ignoresSafeArea())
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle(app.windowTitle)
             .inspector(isPresented: $app.showInspector) {
@@ -100,7 +124,6 @@ struct ContentView: View {
                         app.showInspector.toggle()
                     } label: {
                         Label("Inspector", systemImage: "info.circle")
-                            .foregroundStyle(.orange)
                     }
                     .help("Show Inspector")
                 }
@@ -141,8 +164,12 @@ extension ContentView {
 
 struct AppCommands: Commands {
     @FocusedValue(\.appModel) private var app
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About Bazuca Transfer") { openWindow(id: "about") }
+        }
         CommandGroup(after: .newItem) {
             Button("New Server…") {
                 app?.editingServer = ServerConfig(nickname: "", host: "", username: "",

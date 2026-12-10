@@ -4,6 +4,7 @@ import Foundation
 struct HostKeyInfo: Sendable, Equatable {
     let host: String
     let port: Int
+    let type: String          // "ED25519", "ECDSA", "RSA"… like `ssh-keygen -l` prints it
     let fingerprint: String   // "SHA256:…" like OpenSSH prints it
 }
 
@@ -20,9 +21,9 @@ enum SSHError: LocalizedError {
         case let .connect(message), let .authentication(message), let .sftp(message), let .connectionLost(message):
             return message
         case let .unknownHost(info):
-            return "The authenticity of \(info.host) can’t be established. Fingerprint \(info.fingerprint)."
+            return "The authenticity of \(info.host) can’t be established. \(info.type) key fingerprint \(info.fingerprint)."
         case let .hostKeyChanged(info):
-            return "The host key for \(info.host) has CHANGED (now \(info.fingerprint)). This could mean someone is intercepting the connection. If the server was reinstalled, remove its old entry from ~/.ssh/known_hosts."
+            return "The host key for \(info.host) has CHANGED (now \(info.type) \(info.fingerprint)). This could mean someone is intercepting the connection. If the server was reinstalled, remove its old entry from ~/.ssh/known_hosts."
         }
     }
 }
@@ -140,8 +141,12 @@ final class SFTPConnection: RemoteConnection, @unchecked Sendable {
             throw SSHError.connect("The server didn’t send a host key.")
         }
         let digest = Data(bytes: hash, count: 32).base64EncodedString().replacingOccurrences(of: "=", with: "")
-        let info = HostKeyInfo(host: config.host, port: config.port, fingerprint: "SHA256:" + digest)
-        note("*", "Host key \(info.fingerprint)")
+        var length = 0
+        var keyType: Int32 = 0
+        _ = libssh2_session_hostkey(session, &length, &keyType)
+        let info = HostKeyInfo(host: config.host, port: config.port, type: Self.keyTypeName(keyType),
+                               fingerprint: "SHA256:" + digest)
+        note("*", "Host key \(info.type) \(info.fingerprint)")
 
         let ssh = FileManager.default.fileExists(atPath: KnownHosts.ssh.path) ? KnownHosts.ssh.path : nil
         let own = FileManager.default.fileExists(atPath: KnownHosts.file.path) ? KnownHosts.file.path : nil
@@ -159,6 +164,16 @@ final class SFTPConnection: RemoteConnection, @unchecked Sendable {
             }
             disconnect()
             throw SSHError.unknownHost(info)
+        }
+    }
+
+    private static func keyTypeName(_ type: Int32) -> String {
+        switch type {
+        case LIBSSH2_HOSTKEY_TYPE_RSA: return "RSA"
+        case LIBSSH2_HOSTKEY_TYPE_DSS: return "DSA"
+        case LIBSSH2_HOSTKEY_TYPE_ECDSA_256, LIBSSH2_HOSTKEY_TYPE_ECDSA_384, LIBSSH2_HOSTKEY_TYPE_ECDSA_521: return "ECDSA"
+        case LIBSSH2_HOSTKEY_TYPE_ED25519: return "ED25519"
+        default: return "Unknown"
         }
     }
 

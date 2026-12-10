@@ -1,26 +1,35 @@
+import BazucaDesign
 import SwiftUI
 
 /// Right-hand inspector for the active pane's selection: info and permissions.
 struct InspectorView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bz) private var bz
 
     var body: some View {
         let pane = app.activePane
         let items = pane.isServers ? [] : pane.selectedItems
         VStack(spacing: 0) {
             if items.isEmpty {
-                ContentUnavailableView("No Selection", systemImage: "doc",
-                                       description: Text("Select a file or folder to see its details."))
-                    .frame(maxHeight: .infinity)
+                VStack(spacing: BZ.Space.s2) {
+                    Image(systemName: "doc").font(.system(size: BZ.Space.s8)).foregroundStyle(bz.text3)
+                    Text("No selection").font(BZ.Font.title3).foregroundStyle(bz.text)
+                    Text("Select a file or folder to see its details.")
+                        .font(BZ.Font.callout)
+                        .foregroundStyle(bz.text2)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(BZ.Space.s6)
+                .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: BZ.Space.s4) {
                         Summary(items: items, isLocal: pane.source is LocalSource)
-                        Divider()
+                        Rectangle().fill(bz.separator).frame(height: 1)
                         PermissionsEditor(items: items, pane: pane)
                             .id(items.map(\.path).joined())
                     }
-                    .padding(14)
+                    .padding(BZ.Space.s4)
                 }
             }
         }
@@ -30,40 +39,48 @@ struct InspectorView: View {
 private struct Summary: View {
     let items: [FileItem]
     let isLocal: Bool
+    @Environment(\.bz) private var bz
 
     var body: some View {
         let first = items[0]
-        VStack(spacing: 10) {
+        VStack(spacing: BZ.Space.s3) {
             if items.count == 1 {
-                FileIcon(item: first, local: isLocal, size: 72)
+                FileIcon(item: first, local: isLocal, size: BZ.Space.s16 + BZ.Space.s2)
                 Text(first.name)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(BZ.Font.headline)
+                    .foregroundStyle(bz.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             } else {
-                Image(systemName: "doc.on.doc.fill").font(.system(size: 40)).foregroundStyle(.secondary)
-                Text("\(items.count) Items").font(.system(size: 13, weight: .semibold))
+                Image(systemName: "doc.on.doc.fill").font(.system(size: BZ.Space.s10)).foregroundStyle(bz.text2)
+                Text("\(items.count) Items").font(BZ.Font.headline).foregroundStyle(bz.text)
             }
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 5) {
+            Grid(alignment: .leading, horizontalSpacing: BZ.Space.s2, verticalSpacing: BZ.Space.s1 + BZ.Space.s05) {
                 if items.count == 1 {
                     row("Kind", first.kindDescription)
                     if !first.isDirectory { row("Size", "\(Format.size(first.size)) (\(first.size.formatted()) bytes)") }
                     row("Modified", Format.date(first.modified))
-                    row("Where", Path.parent(first.path))
+                    row("Where", Path.parent(first.path), mono: true)
                 } else {
                     let bytes = items.filter { !$0.isDirectory }.reduce(Int64(0)) { $0 + $1.size }
                     row("Size", Format.size(bytes))
-                    row("Where", Path.parent(first.path))
+                    row("Where", Path.parent(first.path), mono: true)
                 }
             }
-            .font(.system(size: 11.5))
+            .font(BZ.Font.callout)
         }
     }
 
-    @ViewBuilder private func row(_ label: String, _ value: String) -> some View {
+    @ViewBuilder private func row(_ label: String, _ value: String, mono: Bool = false) -> some View {
         GridRow {
-            Text(label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-            Text(value).lineLimit(3).truncationMode(.middle).textSelection(.enabled)
+            Text(label).foregroundStyle(bz.text2).gridColumnAlignment(.trailing)
+            Text(value)
+                .font(mono ? BZ.Font.mono : BZ.Font.callout)
+                .foregroundStyle(bz.text)
+                .monospacedDigit()
+                .lineLimit(3)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
         }
     }
 }
@@ -76,49 +93,50 @@ private struct PermissionsEditor: View {
     @State private var mode: Int?
     @State private var original: Int?
     @State private var octalText = ""
+    @Environment(\.bz) private var bz
 
     private let classes = ["User", "Group", "World"]
     private let rights = ["Read", "Write", "Execute"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Permissions").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: BZ.Space.s3) {
+            BZSectionTitle("Permissions")
             if let mode {
-                Grid(horizontalSpacing: 14, verticalSpacing: 8) {
+                Grid(horizontalSpacing: BZ.Space.s3, verticalSpacing: BZ.Space.s1) {
                     GridRow {
                         Text("")
-                        ForEach(rights, id: \.self) { Text($0).font(.system(size: 10.5)).foregroundStyle(.secondary) }
+                        ForEach(rights, id: \.self) { Text($0).font(BZ.Font.caption).foregroundStyle(bz.text2) }
                     }
                     ForEach(0..<3, id: \.self) { who in
                         GridRow {
-                            Text(classes[who]).font(.system(size: 11.5)).foregroundStyle(.secondary)
+                            Text(classes[who]).font(BZ.Font.callout).foregroundStyle(bz.text2)
                                 .gridColumnAlignment(.trailing)
                             ForEach(0..<3, id: \.self) { what in
                                 let bit = 1 << (8 - (who * 3 + what))
-                                PermissionDot(isOn: mode & bit != 0, kind: what) {
-                                    set(mode ^ bit)
-                                }
+                                Toggle(isOn: Binding(get: { mode & bit != 0 }, set: { _ in set(mode ^ bit) })) { EmptyView() }
+                                    .toggleStyle(BZCheckboxStyle())
+                                    .help("\(rights[what]) for \(classes[who].lowercased())")
                             }
                         }
                     }
                 }
                 .frame(maxWidth: .infinity)
-                HStack {
-                    Text("Octal").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                HStack(spacing: BZ.Space.s2) {
+                    Text("Octal").font(BZ.Font.callout).foregroundStyle(bz.text2)
                     TextField("", text: $octalText)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 56)
-                        .font(.system(size: 12, design: .monospaced))
+                        .bzField(mono: true)
+                        .frame(width: BZ.Space.s16)
                         .onSubmit {
                             if let value = Int(octalText, radix: 8), value <= 0o777 { set(value) }
                         }
                     Spacer()
                     Button("Apply") { app.chmod(items, mode: mode, in: pane); original = mode }
+                        .buttonStyle(BZButtonStyle(.primary))
                         .disabled(mode == original && items.count == 1)
                 }
             } else {
                 Text(pane.remote != nil ? "This server doesn’t report permissions." : "Loading…")
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(BZ.Font.caption).foregroundStyle(bz.text3)
             }
         }
         .task {
@@ -133,26 +151,5 @@ private struct PermissionsEditor: View {
     private func set(_ value: Int) {
         mode = value
         octalText = Permissions.octal(value)
-    }
-}
-
-private struct PermissionDot: View {
-    let isOn: Bool
-    let kind: Int
-    let toggle: () -> Void
-
-    private var color: Color { [Color.green, .orange, .red][kind] }
-
-    var body: some View {
-        Button(action: toggle) {
-            ZStack {
-                Circle().fill(isOn ? color : Color.primary.opacity(0.1))
-                if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
-                }
-            }
-            .frame(width: 20, height: 20)
-        }
-        .buttonStyle(.plain)
     }
 }
