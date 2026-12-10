@@ -10,7 +10,7 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         // Pólvora (the Bazuca Soft design system) and the updater, shared by the Bazuca apps.
-        .package(url: "https://github.com/BazucaSoft/bazuca-kit.git", from: "1.0.0"),
+        .package(url: "https://github.com/BazucaSoft/bazuca-kit.git", from: "1.0.1"),
     ],
     targets: [
         .target(

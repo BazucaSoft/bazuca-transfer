@@ -219,9 +219,9 @@ private struct FavoritesBar: View {
     @Environment(\.bz) private var bz
 
     private var favorites: [(String, String, String)] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = Home.url
         return [
-            (NSUserName(), "house", home.path),
+            (Home.name, "house", home.path),
             ("Downloads", "arrow.down.circle", home.appendingPathComponent("Downloads").path),
             ("Desktop", "menubar.dock.rectangle", home.appendingPathComponent("Desktop").path),
             ("Documents", "doc", home.appendingPathComponent("Documents").path),
@@ -362,7 +362,7 @@ struct PathBar: View {
 
     private func title(for dir: String) -> String {
         if dir == "/" { return pane.remote?.config.host ?? "/" }
-        if pane.source is LocalSource, dir == pane.source?.homePath { return NSUserName() }
+        if pane.source is LocalSource, dir == pane.source?.homePath { return Home.name }
         return Path.name(dir)
     }
 

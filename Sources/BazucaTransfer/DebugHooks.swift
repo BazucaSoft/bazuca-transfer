@@ -17,6 +17,7 @@ import BazucaUpdate
 ///   BT_DEBUG_APPEARANCE=auto|light|dark       switch the appearance once the windows are up
 ///   BT_DEBUG_UPDATE=1|check                   check for updates and install, or only show the card
 ///                                             (with BZ_UPDATE_FEED=file://…json)
+///   BT_DEMO_HOME=/dir / BT_DEMO_USER=name / BT_DEMO_SERVERS=/servers.json   demo data for screenshots
 ///   BT_SNAPSHOT=/path.png                     write a PNG of the window, then quit
 @MainActor
 enum DebugHooks {

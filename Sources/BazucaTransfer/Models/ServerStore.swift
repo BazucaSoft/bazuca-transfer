@@ -111,6 +111,10 @@ final class ServerStore {
     private(set) var servers: [ServerConfig] = []
 
     private let fileURL: URL = {
+        #if DEBUG
+        // Demo servers for screenshots, instead of the user's own (and no Cyberduck import).
+        if let demo = ProcessInfo.processInfo.environment["BT_DEMO_SERVERS"] { return URL(fileURLWithPath: demo) }
+        #endif
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Bazuca Transfer", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

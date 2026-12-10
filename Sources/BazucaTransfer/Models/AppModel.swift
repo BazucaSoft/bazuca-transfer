@@ -39,7 +39,7 @@ final class AppModel {
 
     init() {
         let defaults = UserDefaults.standard
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = Home.url
         let start: String? = switch defaults.string(forKey: "leftPaneStart") ?? "last" {
         case "home": home.path
         case "desktop": home.appendingPathComponent("Desktop").path

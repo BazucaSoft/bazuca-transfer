@@ -24,7 +24,7 @@ protocol FileSource: AnyObject {
 final class LocalSource: FileSource {
     let isRemote = false
     let title = Host.current().localizedName ?? "This Mac"
-    let homePath = FileManager.default.homeDirectoryForCurrentUser.path
+    let homePath = Home.url.path
 
     nonisolated private static let keys: [URLResourceKey] = [
         .isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey, .isPackageKey,
@@ -177,4 +177,22 @@ final class RemoteSession: FileSource {
     }
 
     func permissions(of item: FileItem) async -> Int? { item.permissions }
+}
+
+/// The user's home folder and name as the panes show them. Debug builds can stand in a demo
+/// (BT_DEMO_HOME=/some/folder, BT_DEMO_USER=name) for screenshots without anyone's own files.
+enum Home {
+    static let url: URL = {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["BT_DEMO_HOME"] { return URL(fileURLWithPath: demo, isDirectory: true) }
+        #endif
+        return FileManager.default.homeDirectoryForCurrentUser
+    }()
+
+    static let name: String = {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["BT_DEMO_USER"] { return demo }
+        #endif
+        return NSUserName()
+    }()
 }

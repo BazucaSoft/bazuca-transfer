@@ -1,13 +1,13 @@
 {
-  "originHash" : "9f3bfbe3ad55de659f4dab03520a839ed4ea705e8ec61de0e1a648ed81bcb759",
+  "originHash" : "83aca6f29e22adaa256b97eff0c76f6f28ce5c28af0d91cbd4ebc515ba1ec25f",
   "pins" : [
     {
       "identity" : "bazuca-kit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/BazucaSoft/bazuca-kit.git",
       "state" : {
-        "revision" : "57a3b866be6ae7fdaf305731896f1b821172c8d0",
-        "version" : "1.0.0"
+        "revision" : "75d379c6c4d644e149cb247bb8389170381ac2d6",
+        "version" : "1.0.1"
       }
     }
   ],
