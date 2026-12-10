@@ -2,6 +2,8 @@
 import PackageDescription
 
 let openssl = "/opt/homebrew/opt/openssl@3"
+// This folder: stripped from __FILE__ so released apps don't carry the build machine's paths.
+let root = String(#filePath.dropLast("Package.swift".count))
 
 let package = Package(
     name: "BazucaTransfer",
@@ -31,7 +33,7 @@ let package = Package(
                 .define("HAVE_CONFIG_H"),
                 .define("LIBSSH2_OPENSSL"),
                 .define("LIBSSH2_HAVE_ZLIB"),
-                .unsafeFlags(["-I\(openssl)/include", "-w"]),
+                .unsafeFlags(["-I\(openssl)/include", "-w", "-fmacro-prefix-map=\(root)="]),
             ],
             linkerSettings: [
                 .unsafeFlags(["\(openssl)/lib/libcrypto.a"]),
