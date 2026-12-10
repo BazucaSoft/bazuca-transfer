@@ -54,7 +54,7 @@ struct ConnectingOverlay: View {
             .padding(.horizontal, BZ.Space.s8)
             .padding(.vertical, BZ.Space.s6)
             .frame(maxWidth: BZ.Size.toastWidth)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: BZ.Radius.xxl, style: .continuous))
+            .bzGlass(RoundedRectangle(cornerRadius: BZ.Radius.xxl, style: .continuous))
             .padding(BZ.Space.s5)
         }
     }

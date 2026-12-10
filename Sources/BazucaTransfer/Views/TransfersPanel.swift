@@ -220,7 +220,6 @@ struct ActivityHUD: View {
             UpdateCard(updater: Updater.shared, appName: "Bazuca Transfer") { release in
                 Task { await app.installUpdate(release) }
             }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
             ForEach(app.operations) { operation in
                 OperationCard(operation: operation)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -239,7 +238,6 @@ struct ActivityHUD: View {
         .animation(BZ.Motion.spring, value: app.operations.map(\.id))
         .animation(BZ.Motion.spring, value: transfers.current?.id)
         .animation(BZ.Motion.spring, value: app.toast)
-        .animation(BZ.Motion.spring, value: Updater.shared.dismissed)
         .onChange(of: transfers.activeCount, initial: true) { _, count in
             NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
         }
@@ -319,7 +317,7 @@ private struct TransferCard: View {
         .padding(.trailing, BZ.Space.s3)
         .padding(.vertical, BZ.Space.s3)
         .frame(width: 420)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
+        .bzGlass(RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
         .help("Click to show all activity")
     }
 
@@ -371,7 +369,7 @@ private struct OperationCard: View {
         .padding(.horizontal, BZ.Space.s3 + BZ.Space.s05)
         .padding(.vertical, BZ.Space.s3)
         .frame(width: 420)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
+        .bzGlass(RoundedRectangle(cornerRadius: BZ.Radius.xl, style: .continuous))
     }
 }
 

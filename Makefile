@@ -11,6 +11,8 @@ TMP = build.noindex/$(EXE).app
 ZIP = Bazuca-Transfer.zip
 SIGN = -
 OPENSSL = /opt/homebrew/opt/openssl@3
+# Fonts and their licences come from the bazuca-kit package (Pólvora).
+KIT = $$(swift package describe --type json | python3 -c 'import json,sys; print(next(d["path"] for d in json.load(sys.stdin)["dependencies"] if d["identity"] == "bazuca-kit"))' 2>/dev/null || echo .build/checkouts/bazuca-kit)
 -include local.mk
 
 install: bundle
@@ -30,8 +32,8 @@ bundle: AppIcon.icon
 	cp Resources/Info.plist "$(TMP)/Contents/"
 	cp LICENSE "$(TMP)/Contents/Resources/"
 	cp Sources/CSSH2/libssh2/COPYING "$(TMP)/Contents/Resources/libssh2-LICENSE"
-	mkdir "$(TMP)/Contents/Resources/Fonts" && cp Design/Polvora/Fonts/*.ttf "$(TMP)/Contents/Resources/Fonts/"
-	cp Design/Polvora/Fonts/*-OFL.txt "$(TMP)/Contents/Resources/"
+	K="$(KIT)" && mkdir "$(TMP)/Contents/Resources/Fonts" && cp "$$K"/Polvora/Fonts/*.ttf "$(TMP)/Contents/Resources/Fonts/" && \
+		cp "$$K"/Polvora/Fonts/*-OFL.txt "$(TMP)/Contents/Resources/"
 	cp $(OPENSSL)/LICENSE.txt "$(TMP)/Contents/Resources/OpenSSL-LICENSE"
 	xcrun actool "$(CURDIR)/AppIcon.icon" --compile "$(CURDIR)/$(TMP)/Contents/Resources" --platform macosx --minimum-deployment-target 26.0 \
 		--app-icon AppIcon --output-partial-info-plist "$(CURDIR)/build.noindex/icon.plist" >/dev/null && rm build.noindex/icon.plist

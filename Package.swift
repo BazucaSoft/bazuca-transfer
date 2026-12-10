@@ -6,6 +6,10 @@ let openssl = "/opt/homebrew/opt/openssl@3"
 let package = Package(
     name: "BazucaTransfer",
     platforms: [.macOS(.v26)],
+    dependencies: [
+        // Pólvora (the Bazuca Soft design system) and the updater, shared by the Bazuca apps.
+        .package(url: "https://github.com/BazucaSoft/bazuca-kit.git", from: "1.0.0"),
+    ],
     targets: [
         .target(
             name: "CCurl",
@@ -34,17 +38,17 @@ let package = Package(
                 .linkedLibrary("z"),
             ]
         ),
-        // Pólvora, the design system shared by the Bazuca Soft apps (Design/Polvora).
-        .target(name: "BazucaDesign"),
-        // Updates the app from its latest GitHub release (shared by the Bazuca apps too).
-        .target(name: "BazucaUpdate", dependencies: ["BazucaDesign"]),
         .executableTarget(
             name: "BazucaTransfer",
-            dependencies: ["CCurl", "CSSH2", "BazucaDesign", "BazucaUpdate"]
+            dependencies: [
+                "CCurl", "CSSH2",
+                .product(name: "BazucaDesign", package: "bazuca-kit"),
+                .product(name: "BazucaUpdate", package: "bazuca-kit"),
+            ]
         ),
         .testTarget(
             name: "BazucaTransferTests",
-            dependencies: ["BazucaTransfer", "BazucaUpdate"]
+            dependencies: ["BazucaTransfer"]
         ),
     ],
     swiftLanguageModes: [.v5]

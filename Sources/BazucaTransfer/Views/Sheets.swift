@@ -213,7 +213,7 @@ private struct AvatarPicker: View {
                         .font(BZ.Font.caption)
                         .foregroundStyle(bz.text)
                         .padding(BZ.Space.s1)
-                        .glassEffect(.regular, in: Circle())
+                        .bzGlass(Circle())
                         .opacity(hovering || server.iconFile == nil ? 1 : 0)
                         .offset(x: BZ.Space.s1, y: BZ.Space.s1)
                 }

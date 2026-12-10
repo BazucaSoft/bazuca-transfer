@@ -45,5 +45,6 @@ MIT — see [LICENSE](LICENSE). © 2026 Francisco Pedroso (Bazuca Soft).
 
 Includes [libssh2](https://libssh2.org) 1.11.1 (BSD, see `Sources/CSSH2/libssh2/COPYING`); release builds link
 [OpenSSL](https://www.openssl.org) (Apache License 2.0) and the system curl. The interface follows Pólvora, the Bazuca Soft
-design system (`Design/Polvora`), and uses the fonts [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and
-[Silkscreen](https://github.com/googlefonts/silkscreen) (SIL Open Font License, see `Design/Polvora/Fonts`).
+design system, from [bazuca-kit](https://github.com/BazucaSoft/bazuca-kit) (MIT), which also brings the updater and the fonts
+[Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Silkscreen](https://github.com/googlefonts/silkscreen)
+(SIL Open Font License).

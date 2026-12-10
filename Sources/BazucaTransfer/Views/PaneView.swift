@@ -168,7 +168,7 @@ struct PaneTopBar: View {
             .padding(.leading, BZ.Space.s1 + BZ.Space.s05)
             .padding(.trailing, BZ.Space.s4)
             .frame(height: BZ.Size.controlMd)
-            .glassEffect(.regular, in: Capsule())
+            .bzGlass(Capsule())
         } else {
             FavoritesBar(pane: pane)
         }
@@ -207,7 +207,7 @@ struct GlassIconButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(enabled ? bz.text : bz.textDisabled)
-        .glassEffect(.regular.interactive(enabled), in: Circle())
+        .bzGlass(Circle(), interactive: enabled)
         .disabled(!enabled)
         .help(help)
     }
@@ -257,7 +257,7 @@ private struct FavoritesBar: View {
             }
         }
         .padding(BZ.Space.s05)
-        .glassEffect(.regular, in: Capsule())
+        .bzGlass(Capsule())
         .fixedSize()
     }
 }
@@ -290,7 +290,7 @@ struct LocationSwitcher: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .glassEffect(.regular.interactive(), in: Circle())
+        .bzGlass(Circle(), interactive: true)
         .help("Switch location")
     }
 
@@ -457,7 +457,7 @@ struct ViewOptionsMenu: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .bzGlass(Capsule(), interactive: true)
         .help("View options")
     }
 }
@@ -473,7 +473,7 @@ private struct BackForwardPill: View {
             Rectangle().fill(bz.borderStrong).frame(width: 1, height: BZ.Space.s3)
             arrow("chevron.right", help: "Forward", enabled: !pane.forward.isEmpty) { pane.goForward() }
         }
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .bzGlass(Capsule(), interactive: true)
     }
 
     private func arrow(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {

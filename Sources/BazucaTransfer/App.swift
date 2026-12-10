@@ -37,13 +37,7 @@ extension Updater {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        #if DEBUG
-        // swift run: no app bundle, so take the fonts from the source tree.
-        BZ.registerFonts(in: URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().appendingPathComponent("../../Design/Polvora/Fonts").standardized)
-        #else
-        if let resources = Bundle.main.resourceURL { BZ.registerFonts(in: resources.appendingPathComponent("Fonts")) }
-        #endif
+        BZ.registerFonts()
         // Needed when launched as a bare executable (swift run).
         NSApp.setActivationPolicy(.regular)
         AppSettings.shared.applyAppearance()

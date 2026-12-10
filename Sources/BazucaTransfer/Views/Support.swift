@@ -227,7 +227,7 @@ struct FileDropTarget: ViewModifier {
                                     .font(BZ.Font.headline)
                                     .foregroundStyle(bz.text)
                                     .padding(.horizontal, BZ.Space.s4).padding(.vertical, BZ.Space.s2)
-                                    .glassEffect(.regular, in: Capsule())
+                                    .bzGlass(Capsule())
                                     .padding(BZ.Space.s4)
                             }
                         }
