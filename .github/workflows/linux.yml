@@ -1,5 +1,5 @@
 # Bazuca Transfer for Linux: tests, and the Flatpak bundles and .deb/.rpm packages. When a release is published
-# (`make release` on the Mac), the .deb is attached to it next to the Mac app's zip.
+# (`make release` on the Mac), they are attached to it next to the Mac app's zip.
 name: Linux
 
 on:
@@ -29,12 +29,11 @@ jobs:
       - name: Check the AppStream metadata and the .desktop file (what Flathub and software centers read)
         run: make -C linux lint
 
-  # Only when started by hand (Actions › Linux › Run workflow): the releases carry the .deb for now, Flathub builds
-  # its own Flatpak, and the GNOME 51 container fails while updating its runtimes ("Invalid cross-device link").
+  # The Flatpak bundle, built with the runner's own flatpak-builder like `make flatpak` on any machine (the
+  # flathub-infra container fails while updating its runtimes: "Invalid cross-device link").
   flatpak:
     name: flatpak (${{ matrix.arch }})
     needs: test
-    if: github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
         include:
@@ -43,17 +42,23 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-      options: --privileged
     steps:
       - uses: actions/checkout@v4
-      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+      - name: Install flatpak-builder and add Flathub (for the GNOME runtime)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - run: make -C linux flatpak
+      - uses: actions/upload-artifact@v4
         with:
-          bundle: Bazuca-Transfer-${{ matrix.arch }}.flatpak
-          manifest-path: linux/packaging/com.bazucasoft.Transfer.yml
-          arch: ${{ matrix.arch }}
-          cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('linux/packaging/*') }}
+          name: flatpak-${{ matrix.arch }}
+          path: linux/build/*.flatpak
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: linux/build/*.flatpak
 
   packages:
     needs: test
@@ -72,4 +77,6 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: linux/build/*.deb  # only the .deb for now; the Flatpak goes to Flathub
+          files: |
+            linux/build/*.deb
+            linux/build/*.rpm
