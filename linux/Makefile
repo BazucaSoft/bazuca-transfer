@@ -4,6 +4,7 @@
 #   make install     install under $(PREFIX) (DESTDIR for packaging)
 #   make deb / rpm   native packages for recent distributions (Ubuntu 24.04+, Debian 13+, Fedora 40+)
 #   make flatpak     the Flatpak bundle, which runs on practically every distribution (needs flatpak-builder)
+#   make appimage    the AppImage, for distributions with glibc 2.39+ (built in an Ubuntu 24.04 container: Docker)
 #   make flathub     the files for the app's Flathub repository, for the release v$(VERSION) (tag it and push first)
 #   make lint        checks the AppStream metadata and the .desktop file (appstreamcli, desktop-file-validate)
 # The version comes from ../Resources/Info.plist, like the Mac app's; Pólvora (tokens and fonts) from bazuca-kit.
@@ -19,8 +20,8 @@ PLIST = ../Resources/Info.plist
 VERSION := $(shell $(PYTHON) -c 'import plistlib; print(plistlib.load(open("$(PLIST)", "rb"))["CFBundleShortVersionString"])')
 BUILD := $(shell $(PYTHON) -c 'import plistlib; print(plistlib.load(open("$(PLIST)", "rb"))["CFBundleVersion"])')
 ARCH ?= $(shell uname -m)
-# How the installed copy updates: package (says so, opens the release page), flatpak (the GitHub bundle installs new
-# ones itself) or flathub (Flathub updates it). See src/bazuca_transfer/updater.py.
+# How the installed copy updates: package (says so, opens the release page), flatpak or appimage (the GitHub release's
+# bundle or AppImage replaces it) or flathub (Flathub updates it). See src/bazuca_transfer/updater.py.
 CHANNEL ?= package
 
 run: data
@@ -74,6 +75,10 @@ rpm:
 		--define "version $(VERSION)" packaging/bazuca-transfer.spec
 	cp build/rpm/RPMS/noarch/*.rpm build/
 
+# The AppImage (any distribution with glibc 2.39 or later), built in a clean Ubuntu 24.04: needs Docker.
+appimage:
+	docker run --rm -v "$(CURDIR)/..:/src" -w /src -e OWNER=$$(id -u):$$(id -g) ubuntu:24.04 sh linux/packaging/appimage.sh
+
 # The Flatpak bundle (what the GitHub release carries and the app updates itself from).
 flatpak:
 	flatpak-builder --force-clean --user --install-deps-from=flathub --repo=build/repo build/flatpak packaging/$(APP_ID).yml
@@ -100,4 +105,4 @@ flathub: lint
 clean:
 	rm -rf build
 
-.PHONY: run test data install deb rpm flatpak flathub lint clean
+.PHONY: run test data install deb rpm appimage flatpak flathub lint clean

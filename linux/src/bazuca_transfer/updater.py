@@ -1,9 +1,10 @@
 """Updates from the latest GitHub release, like bazuca-kit's Updater on the Mac.
 
 Installed from a Bazuca-Transfer-<arch>.flatpak bundle, the app downloads the release's new one, installs it with
-the host's flatpak and starts again. Installed from a .deb/.rpm it can't replace itself, so it says there's a new
-version and opens the release page (so does the bundle when a release has no .flatpak). From Flathub it does nothing:
-Flathub updates it. (resources.CHANNEL says which.)
+the host's flatpak and starts again. Run as Bazuca-Transfer-<arch>.AppImage, it downloads the new AppImage, puts it
+in the old one's place and starts again. Installed from a .deb/.rpm it can't replace itself, so it says there's a new
+version and opens the release page (so do the others when a release lacks their file). From Flathub it does
+nothing: Flathub updates it. (resources.CHANNEL says which.)
 """
 import json
 import os
@@ -46,7 +47,15 @@ def is_newer(candidate, current):
 def asset_name():
     machine = platform.machine().lower()
     arch = "aarch64" if machine in ("aarch64", "arm64") else "x86_64"
-    return f"Bazuca-Transfer-{arch}.flatpak"
+    return f"Bazuca-Transfer-{arch}.AppImage" if resources.CHANNEL == "appimage" else f"Bazuca-Transfer-{arch}.flatpak"
+
+
+def appimage_path():
+    """The AppImage this copy runs from (its runtime sets $APPIMAGE), if it can be replaced."""
+    path = os.environ.get("APPIMAGE")
+    if resources.CHANNEL != "appimage" or not path or not os.path.isfile(path):
+        return None
+    return path if os.access(os.path.dirname(path), os.W_OK) else None
 
 
 def parse_release(data, asset):
@@ -91,13 +100,13 @@ class Updater(Observable):
 
     @property
     def can_install(self):
-        """Only the Flatpak bundle from GitHub replaces itself."""
-        return resources.CHANNEL == "flatpak" and resources.is_flatpak()
+        """Only the Flatpak bundle and the AppImage from GitHub replace themselves."""
+        return (resources.CHANNEL == "flatpak" and resources.is_flatpak()) or bool(appimage_path())
 
     @property
     def enabled(self):
         """Whether this copy looks for updates at all (Flathub's are Flathub's business)."""
-        return resources.CHANNEL in ("flatpak", "package") or bool(self.feed_override)
+        return resources.CHANNEL in ("flatpak", "appimage", "package") or bool(self.feed_override)
 
     def _set(self, state, **values):
         self.state = state
@@ -161,13 +170,21 @@ class Updater(Observable):
             desktop.open_url(release.notes_url)
             self.dismiss()
             return
+        appimage = appimage_path()
         try:
-            path = os.path.join(resources.cache_dir(), asset_name())
+            # The new AppImage goes next to the old one, so putting it in its place is a rename on the same disk.
+            path = appimage + ".new" if appimage else os.path.join(resources.cache_dir(), asset_name())
             self._set(self.DOWNLOADING, release=release, fraction=0.0)
             await in_thread(self._download, release, path)
             self._set(self.INSTALLING, release=release)
             if os.path.getsize(path) != release.asset_size:
+                os.remove(path)
                 raise UpdateError("The download was incomplete.")
+            if appimage:
+                os.chmod(path, 0o755)
+                os.replace(path, appimage)  # this copy keeps running from the old one, still mounted
+                self._restart_appimage(appimage)
+                return
             await in_thread(self._flatpak_install, path)
             os.remove(path)
             self._restart()
@@ -205,6 +222,13 @@ class Updater(Observable):
         if result.returncode != 0:
             raise UpdateError((result.stderr or result.stdout).strip().splitlines()[-1] if (result.stderr or
                               result.stdout).strip() else f"flatpak failed ({result.returncode}).")
+
+    @staticmethod
+    def _restart_appimage(path):
+        """Opens the new AppImage once this one has gone (one instance only, so it waits)."""
+        subprocess.Popen(["sh", "-c", 'sleep 2; exec "$0"', path], start_new_session=True)
+        from gi.repository import Gio
+        Gio.Application.get_default().quit()
 
     def _restart(self):
         """Opens the new copy once this one has gone."""

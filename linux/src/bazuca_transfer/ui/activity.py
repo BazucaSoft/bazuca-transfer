@@ -401,14 +401,15 @@ class UpdateCard(Gtk.Box):
         elif u.state == Updater.AVAILABLE:
             from ..resources import version_text
             release = u.release
+            replaces = u.can_install and release.asset_url  # otherwise the release page has it
             self.append(self._row("arrow-down", "accent", f"{name} {release.version} is available",
-                                  f"You have: {version_text()}." + ("" if u.can_install else
+                                  f"You have: {version_text()}." + ("" if replaces else
                                                                      " Get the new package from the release page.")))
             buttons = W.box(spacing=S(2))
             buttons.append(W.button("What’s New", "ghost", "small", on_click=lambda: desktop.open_url(release.notes_url)))
             buttons.append(W.spacer())
             buttons.append(W.button("Later", size="small", on_click=u.dismiss))
-            buttons.append(W.button("Update" if u.can_install else "Download", "primary", "small",
+            buttons.append(W.button("Update" if replaces else "Download", "primary", "small",
                                     on_click=lambda: spawn(self.app.install_update(release))))
             self.append(buttons)
         elif u.state == Updater.DOWNLOADING:

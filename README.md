@@ -69,7 +69,7 @@ Optional `local.mk` (ignored by git), for example `SIGN = Apple Development` to 
 The Linux app is in [`linux/`](linux) (Python, GTK 4 and libadwaita; it takes Pólvora from bazuca-kit):
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 python3-paramiko   # or dnf: python3-gobject gtk4 libadwaita libsecret python3-paramiko
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 python3-paramiko   # or dnf: python3-gobject gtk4 libadwaita libsecret python3-paramiko
 make -C linux run       # runs from the source tree
 make -C linux test      # unit tests, and every operation against local FTP, FTPS and SFTP servers (pip install pyftpdlib pyopenssl)
 make -C linux flatpak   # the Flatpak bundle (flatpak-builder); also `make -C linux deb` / `rpm`
