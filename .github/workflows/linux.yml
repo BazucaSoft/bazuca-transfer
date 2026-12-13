@@ -1,5 +1,5 @@
-# Bazuca Transfer for Linux: tests, and the .deb/.rpm packages, Flatpak bundles and AppImages. When a release is published
-# (`make release` on the Mac), they are attached to it next to the Mac app's zip.
+# Bazuca Transfer for Linux: tests, the .deb/.rpm packages, the Flatpak bundles and the AppImages. When a release is
+# published (`make release` on the Mac), they are attached to it next to the Mac app's zip.
 name: Linux
 
 on:

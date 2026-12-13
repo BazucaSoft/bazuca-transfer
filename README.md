@@ -19,8 +19,9 @@ A native two-pane FTP, FTPS and SFTP client for macOS and Linux.
 ## Requirements
 
 - **macOS**: macOS 26 or later, Apple silicon.
-- **Linux**: Ubuntu 24.04 or later, Debian 13 or later, or a distribution based on them (Linux Mint 22, Pop!_OS, Zorin,
-  elementary…), x86_64 or ARM64. It uses the system's GTK 4 (4.14 or later) and libadwaita (1.5 or later).
+- **Linux**: x86_64 or ARM64. The .deb: Ubuntu 24.04, Debian 13 or later and the distributions based on them (Linux
+  Mint 22, Pop!_OS, Zorin, elementary…); the .rpm: Fedora 40 or later; the AppImage: any distribution from 2024 on (glibc
+  2.39 or later); the Flatpak: any distribution with [Flatpak](https://flatpak.org/setup/).
 
 ## Install
 
@@ -33,13 +34,20 @@ A native two-pane FTP, FTPS and SFTP client for macOS and Linux.
 
 ![Bazuca Transfer on Ubuntu](screenshots/linux-01-two-panes.png)
 
-1. Download `bazuca-transfer_<version>_all.deb` from the [latest release](../../releases/latest).
-2. Open it: on Ubuntu the App Center opens it, click **Install**. Or in a terminal:
-   `sudo apt install ./bazuca-transfer_*_all.deb`
-3. Bazuca Transfer is then in your applications. When there's a new version the app says so and opens the release page.
+From the [latest release](../../releases/latest), the one that suits your distribution:
 
-Other distributions (Fedora, Arch, openSUSE…): Bazuca Transfer is coming to [Flathub](https://flathub.org), which brings it
-to all of them.
+- **Ubuntu, Debian, Linux Mint, Pop!_OS…: `bazuca-transfer_<version>_all.deb`.** Open it: on Ubuntu the App Center opens it,
+  click **Install**. Or in a terminal: `sudo apt install ./bazuca-transfer_*_all.deb`
+- **Fedora: `bazuca-transfer-<version>.noarch.rpm`.** Open it in Software, or `sudo dnf install ./bazuca-transfer-*.rpm`
+- **Any distribution, AppImage: `Bazuca-Transfer-x86_64.AppImage`** (`aarch64` on ARM). Nothing to install: make it
+  executable (**Properties › Executable as Program**, or `chmod +x Bazuca-Transfer-*.AppImage`) and open it.
+- **Any distribution, Flatpak: `Bazuca-Transfer-x86_64.flatpak`** (`aarch64` on ARM). Where the software center knows Flatpak
+  (Fedora, Mint, Pop!_OS, KDE…) open it and click **Install**; elsewhere set up Flatpak and Flathub first
+  ([flathub.org/setup](https://flathub.org/setup)), then `flatpak install --user Bazuca-Transfer-x86_64.flatpak`. The first
+  time it also downloads the GNOME runtime it runs on.
+
+The AppImage and the Flatpak update themselves like the Mac app; with the .deb or the .rpm, the app says when there's a new
+version and opens its release page. Bazuca Transfer is also on its way to [Flathub](https://flathub.org).
 
 ### What's different on Linux
 
@@ -48,10 +56,11 @@ The same app, with the same Pólvora design, light and dark. Where Linux has its
 - Shortcuts use **Ctrl** instead of ⌘ (Ctrl+Alt instead of ⌥⌘). Like the file manager, **Enter** opens, **F2** renames and
   **Delete** moves to the Trash (or deletes on the server); Alt+←/→ go back and forward, Ctrl+L goes to a folder, Ctrl+H shows
   hidden files.
-- Passwords go in the desktop keyring (GNOME Keyring or KWallet).
+- Passwords go in the desktop keyring (GNOME Keyring or KWallet; inside Flatpak, through its Secret portal).
 - It imports **FileZilla** sites (and their saved passwords) instead of Cyberduck bookmarks.
 - Your servers can come from the Mac: copy `~/Library/Application Support/Bazuca Transfer/servers.json` to
-  `~/.local/share/bazuca-transfer/`; passwords are asked again the first time.
+  `~/.local/share/bazuca-transfer/` (Flatpak: `~/.var/app/com.bazucasoft.Transfer/data/bazuca-transfer/`); passwords are
+  asked again the first time.
 - Running transfers show on the launcher icon in docks that support it (Ubuntu Dock, Dash to Dock, KDE Plasma).
 
 ## Build from source
@@ -72,10 +81,10 @@ The Linux app is in [`linux/`](linux) (Python, GTK 4 and libadwaita; it takes P�
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 python3-paramiko   # or dnf: python3-gobject gtk4 libadwaita libsecret python3-paramiko
 make -C linux run       # runs from the source tree
 make -C linux test      # unit tests, and every operation against local FTP, FTPS and SFTP servers (pip install pyftpdlib pyopenssl)
-make -C linux flatpak   # the Flatpak bundle (flatpak-builder); also `make -C linux deb` / `rpm`
+make -C linux deb       # the .deb; also `rpm`, `flatpak` (flatpak-builder) and `appimage` (Docker)
 ```
 
-GitHub Actions run the tests, build the Flatpak and the .deb/.rpm, and attach the .deb to each release that
+GitHub Actions run the tests, build the .deb, .rpm, Flatpak and AppImage, and attach them to each release that
 `make release` publishes.
 
 **Flathub.** The Flathub build comes from the release tag and is updated by Flathub (it has no updater of its own and

@@ -2,7 +2,7 @@
 #   make run         run from the source tree (needs python3-gi, GTK 4, libadwaita ≥ 1.5, paramiko)
 #   make test        unit tests (the server tests start local FTP/SFTP servers: pip install pyftpdlib pyopenssl)
 #   make install     install under $(PREFIX) (DESTDIR for packaging)
-#   make deb / rpm   native packages for recent distributions (Ubuntu 24.04+, Debian 13+, Fedora 40+)
+#   make deb / rpm   native packages for recent distributions (deb: Ubuntu 24.04+, Debian 13+; rpm: Fedora 40+)
 #   make flatpak     the Flatpak bundle, which runs on practically every distribution (needs flatpak-builder)
 #   make appimage    the AppImage, for distributions with glibc 2.39+ (built in an Ubuntu 24.04 container: Docker)
 #   make flathub     the files for the app's Flathub repository, for the release v$(VERSION) (tag it and push first)
