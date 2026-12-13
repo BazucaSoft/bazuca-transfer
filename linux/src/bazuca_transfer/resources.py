@@ -24,7 +24,6 @@ BUILD = getattr(_version, "BUILD", None)
 # How this copy was installed, which decides how it updates (see updater.py):
 #   flatpak  the bundle from the GitHub releases: installs new ones itself
 #   appimage the AppImage from the GitHub releases: puts the new one in its place
-#   flathub  Flathub updates it: no checks of its own
 #   package  .deb, .rpm or `make install`: says there is a new version and opens the release page
 #   source   run from the source tree
 CHANNEL = getattr(_version, "CHANNEL", "package") if _version else "source"

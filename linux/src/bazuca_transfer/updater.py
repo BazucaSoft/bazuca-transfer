@@ -3,8 +3,8 @@
 Installed from a Bazuca-Transfer-<arch>.flatpak bundle, the app downloads the release's new one, installs it with
 the host's flatpak and starts again. Run as Bazuca-Transfer-<arch>.AppImage, it downloads the new AppImage, puts it
 in the old one's place and starts again. Installed from a .deb/.rpm it can't replace itself, so it says there's a new
-version and opens the release page (so do the others when a release lacks their file). From Flathub it does
-nothing: Flathub updates it. (resources.CHANNEL says which.)
+version and opens the release page (so do the others when a release lacks their file). (resources.CHANNEL says
+which.)
 """
 import json
 import os
@@ -105,7 +105,7 @@ class Updater(Observable):
 
     @property
     def enabled(self):
-        """Whether this copy looks for updates at all (Flathub's are Flathub's business)."""
+        """Whether this copy looks for updates at all (not when run from the source tree, unless told where)."""
         return resources.CHANNEL in ("flatpak", "appimage", "package") or bool(self.feed_override)
 
     def _set(self, state, **values):

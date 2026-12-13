@@ -47,7 +47,7 @@ From the [latest release](../../releases/latest), the one that suits your distri
   time it also downloads the GNOME runtime it runs on.
 
 The AppImage and the Flatpak update themselves like the Mac app; with the .deb or the .rpm, the app says when there's a new
-version and opens its release page. Bazuca Transfer is also on its way to [Flathub](https://flathub.org).
+version and opens its release page.
 
 ### What's different on Linux
 
@@ -87,11 +87,7 @@ make -C linux deb       # the .deb; also `rpm`, `flatpak` (flatpak-builder) and 
 GitHub Actions run the tests, build the .deb, .rpm, Flatpak and AppImage, and attach them to each release that
 `make release` publishes.
 
-**Flathub.** The Flathub build comes from the release tag and is updated by Flathub (it has no updater of its own and
-asks for no permissions beyond the files and the network). After `make release`, `make -C linux flathub` writes the
-manifest for that release into `linux/build/flathub/`, for the `flathub/com.bazucasoft.Transfer` repository (the first
-time, a pull request against the `new-pr` branch of `flathub/flathub`). `make -C linux lint` checks the AppStream
-metadata and the `.desktop` file that Flathub and the software centers read.
+`make -C linux lint` checks the AppStream metadata and the `.desktop` file that the software centers read.
 
 ## License
 

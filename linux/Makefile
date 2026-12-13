@@ -5,7 +5,6 @@
 #   make deb / rpm   native packages for recent distributions (deb: Ubuntu 24.04+, Debian 13+; rpm: Fedora 40+)
 #   make flatpak     the Flatpak bundle, which runs on practically every distribution (needs flatpak-builder)
 #   make appimage    the AppImage, for distributions with glibc 2.39+ (built in an Ubuntu 24.04 container: Docker)
-#   make flathub     the files for the app's Flathub repository, for the release v$(VERSION) (tag it and push first)
 #   make lint        checks the AppStream metadata and the .desktop file (appstreamcli, desktop-file-validate)
 # The version comes from ../Resources/Info.plist, like the Mac app's; Pólvora (tokens and fonts) from bazuca-kit.
 PYTHON ?= python3
@@ -21,7 +20,7 @@ VERSION := $(shell $(PYTHON) -c 'import plistlib; print(plistlib.load(open("$(PL
 BUILD := $(shell $(PYTHON) -c 'import plistlib; print(plistlib.load(open("$(PLIST)", "rb"))["CFBundleVersion"])')
 ARCH ?= $(shell uname -m)
 # How the installed copy updates: package (says so, opens the release page), flatpak or appimage (the GitHub release's
-# bundle or AppImage replaces it) or flathub (Flathub updates it). See src/bazuca_transfer/updater.py.
+# bundle or AppImage replaces it). See src/bazuca_transfer/updater.py.
 CHANNEL ?= package
 
 run: data
@@ -88,21 +87,7 @@ lint:
 	appstreamcli validate --no-net --explain data/$(APP_ID).metainfo.xml
 	desktop-file-validate data/$(APP_ID).desktop
 
-# Flathub builds from the release tag: this writes its manifest with the tag's commit, and checks that the metainfo
-# describes this release. Then copy build/flathub/* to github.com/flathub/com.bazucasoft.Transfer (or, the first
-# time, to a pull request against flathub/flathub's new-pr branch).
-flathub: lint
-	@git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null || { echo "Tag v$(VERSION) first (make release on the Mac)."; exit 1; }
-	@grep -q 'release version="$(VERSION)"' data/$(APP_ID).metainfo.xml || { echo "Add release $(VERSION) to the metainfo first."; exit 1; }
-	rm -rf build/flathub && mkdir -p build/flathub
-	COMMIT=$$(git rev-list -n 1 "v$(VERSION)") && \
-	KIT_COMMIT=$$(git ls-remote $(KIT_URL) "refs/tags/$(KIT_TAG)^{}" "refs/tags/$(KIT_TAG)" | tail -1 | cut -f1) && \
-	sed -e "s/@TAG@/v$(VERSION)/" -e "s/@COMMIT@/$$COMMIT/" -e "s/@KIT_TAG@/$(KIT_TAG)/" -e "s/@KIT_COMMIT@/$$KIT_COMMIT/" \
-		packaging/flathub/$(APP_ID).yml.in > build/flathub/$(APP_ID).yml
-	cp packaging/python3-deps.json packaging/flathub/flathub.json build/flathub/
-	@echo "build/flathub is ready for the Flathub repository."
-
 clean:
 	rm -rf build
 
-.PHONY: run test data install deb rpm appimage flatpak flathub lint clean
+.PHONY: run test data install deb rpm appimage flatpak lint clean

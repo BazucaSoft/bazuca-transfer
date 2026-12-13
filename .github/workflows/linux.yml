@@ -26,11 +26,11 @@ jobs:
           sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 python3-paramiko \
             python3-pyftpdlib python3-openssl python3-cryptography librsvg2-common appstream desktop-file-utils
       - run: make -C linux test PYTHON=/usr/bin/python3
-      - name: Check the AppStream metadata and the .desktop file (what Flathub and software centers read)
+      - name: Check the AppStream metadata and the .desktop file (what software centers read)
         run: make -C linux lint
 
-  # The Flatpak bundle, built with the runner's own flatpak-builder like `make flatpak` on any machine (the
-  # flathub-infra container fails while updating its runtimes: "Invalid cross-device link").
+  # The Flatpak bundle, built with the runner's own flatpak-builder like `make flatpak` on any machine (a ready-made
+  # Flatpak container failed while updating its runtimes: "Invalid cross-device link").
   flatpak:
     name: flatpak (${{ matrix.arch }})
     needs: test

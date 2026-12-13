@@ -1,4 +1,4 @@
-# Bazuca Transfer as a Flatpak bundle for the GitHub releases (it updates itself from them); Flathub: packaging/flathub.
+# Bazuca Transfer as a Flatpak bundle for the GitHub releases (it updates itself from them).
 #   flatpak-builder --user --install --install-deps-from=flathub build/flatpak packaging/com.bazucasoft.Transfer.yml
 # (from linux/; `make flatpak` also makes the bundle the GitHub releases carry).
 app-id: com.bazucasoft.Transfer
