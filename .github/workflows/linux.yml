@@ -29,9 +29,12 @@ jobs:
       - name: Check the AppStream metadata and the .desktop file (what Flathub and software centers read)
         run: make -C linux lint
 
+  # Only when started by hand (Actions › Linux › Run workflow): the releases carry the .deb for now, Flathub builds
+  # its own Flatpak, and the GNOME 51 container fails while updating its runtimes ("Invalid cross-device link").
   flatpak:
     name: flatpak (${{ matrix.arch }})
     needs: test
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       matrix:
         include:
