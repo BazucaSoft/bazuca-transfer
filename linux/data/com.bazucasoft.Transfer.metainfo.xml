@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bazuca Transfer for Linux: what software centers and Flathub show. Checked by `make lint`. -->
+<component type="desktop-application">
+  <id>com.bazucasoft.Transfer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Bazuca Transfer</name>
+  <summary>Move files to and from your servers</summary>
+  <developer id="com.bazucasoft">
+    <name>Bazuca Soft</name>
+  </developer>
+  <description>
+    <p>
+      A two-pane FTP, FTPS and SFTP client: your computer on one side, your servers on the other. Drag files between
+      them, or between a server and your file manager.
+    </p>
+    <ul>
+      <li>FTP, FTP with TLS (explicit and implicit) and SFTP, with passwords kept in your keyring</li>
+      <li>One pane or two, each as a list, columns or icons, with an inspector to change permissions</li>
+      <li>Transfers queue in Activity and run several at a time per server</li>
+      <li>Server keys checked against your known hosts, like ssh does</li>
+      <li>Imports your FileZilla sites</li>
+      <li>Light and dark appearance, custom server icons, and a protocol log per server</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.bazucasoft.Transfer.desktop</launchable>
+  <provides>
+    <binary>bazuca-transfer</binary>
+  </provides>
+  <url type="homepage">https://bazucasoft.com/</url>
+  <url type="bugtracker">https://github.com/BazucaSoft/bazuca-transfer/issues</url>
+  <url type="vcs-browser">https://github.com/BazucaSoft/bazuca-transfer</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your files and your servers side by side</caption>
+      <image>https://raw.githubusercontent.com/BazucaSoft/bazuca-transfer/main/screenshots/linux-01-two-panes.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Connected to a server, with the inspector</caption>
+      <image>https://raw.githubusercontent.com/BazucaSoft/bazuca-transfer/main/screenshots/linux-02-connected.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Columns, and connecting to a server once with Quick Connect</caption>
+      <image>https://raw.githubusercontent.com/BazucaSoft/bazuca-transfer/main/screenshots/linux-03-quick-connect.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#FFC98A</color>
+    <color type="primary" scheme_preference="dark">#5B2BA8</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">600</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <keywords>
+    <keyword>FTP</keyword>
+    <keyword>FTPS</keyword>
+    <keyword>SFTP</keyword>
+    <keyword>SSH</keyword>
+    <keyword>upload</keyword>
+    <keyword>server</keyword>
+  </keywords>
+  <releases>
+    <release version="1.4" date="2026-12-12">
+      <description>
+        <p>Bazuca Transfer for Linux: the same app as on the Mac, with the Linux way of doing things.</p>
+      </description>
+    </release>
+  </releases>
+</component>

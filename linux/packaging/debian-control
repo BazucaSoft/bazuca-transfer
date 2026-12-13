@@ -1,0 +1,13 @@
+Package: bazuca-transfer
+Version: @VERSION@-1
+Architecture: all
+Section: net
+Priority: optional
+Maintainer: Francisco Pedroso <11177277+FranciscoPedroso@users.noreply.github.com>
+Homepage: https://github.com/BazucaSoft/bazuca-transfer
+Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.5), gir1.2-secret-1, python3-paramiko (>= 2.10), librsvg2-common
+Recommends: gnome-keyring | kwalletmanager
+Description: Two-pane FTP, FTPS and SFTP client
+ Your computer on one side, your servers on the other: drag files between
+ them. FTP, FTP with TLS and SFTP, passwords in the keyring, list, column
+ and icon views, and the Pólvora design of the Bazuca Soft apps.

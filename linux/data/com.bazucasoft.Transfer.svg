@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Bazuca Transfer: the Mac icon's gradient and frosted disc with white up/down arrows, on a rounded square. -->
+  <defs>
+    <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9E33"/>
+      <stop offset="1" stop-color="#8540F2"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="11" width="112" height="112" rx="26" fill="#14161B" opacity="0.22"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#fill)"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#sheen)"/>
+  <circle cx="64" cy="64" r="35.5" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M51 85V43"/>
+    <path d="M40 54l11-11 11 11"/>
+    <path d="M77 43v42"/>
+    <path d="M66 74l11 11 11-11"/>
+  </g>
+</svg>

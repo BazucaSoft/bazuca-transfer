@@ -1,0 +1,72 @@
+# Bazuca Transfer for Linux: tests, and the Flatpak bundles and .deb/.rpm packages. When a release is published
+# (`make release` on the Mac), the .deb is attached to it next to the Mac app's zip.
+name: Linux
+
+on:
+  push:
+    branches: [main]
+    paths: ["linux/**", "Resources/Info.plist", ".github/workflows/linux.yml"]
+  pull_request:
+    paths: ["linux/**"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK 4, libadwaita and the Python modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 python3-paramiko \
+            python3-pyftpdlib python3-openssl python3-cryptography librsvg2-common appstream desktop-file-utils
+      - run: make -C linux test PYTHON=/usr/bin/python3
+      - name: Check the AppStream metadata and the .desktop file (what Flathub and software centers read)
+        run: make -C linux lint
+
+  flatpak:
+    name: flatpak (${{ matrix.arch }})
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        with:
+          bundle: Bazuca-Transfer-${{ matrix.arch }}.flatpak
+          manifest-path: linux/packaging/com.bazucasoft.Transfer.yml
+          arch: ${{ matrix.arch }}
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('linux/packaging/*') }}
+
+  packages:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: make -C linux deb rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            linux/build/*.deb
+            linux/build/*.rpm
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: linux/build/*.deb  # only the .deb for now; the Flatpak goes to Flathub

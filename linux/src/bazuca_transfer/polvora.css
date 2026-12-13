@@ -1,0 +1,326 @@
+/* Pólvora for GTK 4 · Bazuca Transfer for Linux
+   Every $$token is a token from bazuca-kit's tokens.json (see theme.py); "_b" is the size less a 1 px border on
+   each side, because GTK's min-height leaves the border out. Loaded above Adwaita, so these rules win. */
+
+/* ---- Base ---------------------------------------------------------------- */
+window.bz-window, .bz-bg-window { background-color: $bgWindow; color: $text; }
+.bz-bg-content { background-color: $bgContent; }
+.bz-surface1 { background-color: $surface1; }
+label { caret-color: $accent; }
+selection { background-color: $selection; color: $text; }
+
+.bz-display { font-family: $font_display; font-size: $t_display; font-weight: $w_display; letter-spacing: -0.3px; }
+.bz-title1 { font-size: $t_title1; font-weight: $w_title1; }
+.bz-title2 { font-size: $t_title2; font-weight: $w_title2; }
+.bz-title3 { font-size: $t_title3; font-weight: $w_title3; }
+.bz-headline { font-size: $t_headline; font-weight: $w_headline; }
+.bz-body { font-size: $t_body; font-weight: $w_body; }
+.bz-callout { font-size: $t_callout; font-weight: $w_callout; }
+.bz-caption { font-size: $t_caption; font-weight: $w_caption; }
+.bz-section { font-size: $t_section; font-weight: $w_section; letter-spacing: 0.55px; color: $text3; }
+.bz-mono { font-family: $font_mono; font-size: $t_mono; }
+.bz-caption.bz-mono { font-size: $t_caption; }
+.bz-pixel { font-family: $font_pixel; font-size: $t_caption; letter-spacing: 0.2px; }
+.bz-semibold { font-weight: 600; }
+.bz-text { color: $text; }
+.bz-text2 { color: $text2; }
+.bz-text3 { color: $text3; }
+.bz-accent-text { color: $accentText; }
+.bz-success-text { color: $success; }
+.bz-warning-text { color: $warning; }
+.bz-danger-text { color: $danger; }
+.bz-num { font-feature-settings: "tnum"; }
+.bz-hairline { background-color: $separator; min-height: 1px; min-width: 1px; }
+
+tooltip { background-color: $inverseBg; color: $inverseText; border-radius: $r_sm; padding: $s1 $s2;
+  font-size: $t_callout; box-shadow: $shadow2; border: none; }
+tooltip * { color: $inverseText; }
+
+/* ---- Toolbar ------------------------------------------------------------- */
+headerbar.bz-toolbar { min-height: $toolbarHeight; background: $bgWindow; color: $text; box-shadow: none;
+  border: none; padding: 0 $s3; }
+headerbar.bz-toolbar:backdrop { background: $bgWindow; }
+headerbar.bz-toolbar .title { font-size: $t_headline; font-weight: $w_headline; color: $text; }
+headerbar.bz-toolbar windowcontrols button { min-width: $controlSm_b; min-height: $controlSm_b; }
+
+button.bz-tool { min-height: $controlMd_b; min-width: $controlMd_b; padding: 0 $s1; border-radius: $r_md;
+  background: transparent; border: 1px solid transparent; box-shadow: none; color: $text2; }
+button.bz-tool:hover { background: $fillHover; color: $text; }
+button.bz-tool:active, button.bz-tool:checked { background: $fillPressed; color: $text; }
+button.bz-tool:disabled { color: $textDisabled; background: transparent; }
+menubutton.bz-tool > button { min-height: $controlMd_b; min-width: $controlMd_b; padding: 0 $s1; border-radius: $r_md;
+  background: transparent; border: 1px solid transparent; box-shadow: none; color: $text2; }
+menubutton.bz-tool > button:hover { background: $fillHover; color: $text; }
+menubutton.bz-tool > button:checked { background: $fillPressed; color: $text; }
+
+.bz-toolbar-group { padding: 0 $s1; border-radius: $r_pill; background-color: $glassSolid;
+  border: 1px solid $glassBorder; box-shadow: inset 0 1px $glassHighlight, $shadow1; }
+.bz-toolbar-group button.bz-tool, .bz-toolbar-group menubutton.bz-tool > button { border-radius: $r_pill; }
+.bz-toolbar-group .bz-segmented { background: none; padding: $s05 0; }
+.bz-toolbar-group .bz-segmented > button { border-radius: $r_pill; min-width: $controlMd; }
+.bz-toolbar-group .bz-segmented > button:checked { background: $fillPressed; box-shadow: none; }
+headerbar.bz-toolbar entry.bz-search { min-height: $controlMd_b; padding: 0 $s3; background: $glassSolid;
+  border: 1px solid $glassBorder; box-shadow: inset 0 1px $glassHighlight, $shadow1; font-size: $t_body; }
+
+/* ---- Buttons (.bz-btn) --------------------------------------------------- */
+button.bz-btn { min-height: $controlMd_b; min-width: 0; padding: 0 14px; border-radius: $r_md;
+  border: 1px solid $borderStrong; background: $surface2; color: $text; font-size: $t_body; font-weight: 500;
+  box-shadow: $shadow1; outline-color: $focusRing; text-shadow: none; -gtk-icon-shadow: none;
+  transition: background-color $fast; }
+button.bz-btn:hover { background: $surface3; }
+button.bz-btn:active { background: $surface3; }
+button.bz-btn:focus-visible { outline: 3px solid $focusRing; outline-offset: 0; }
+button.bz-btn:disabled { color: $textDisabled; background: $surface1; box-shadow: none; }
+button.bz-btn.primary { background: $accent; color: $onAccent; border-color: transparent; font-weight: 600;
+  box-shadow: inset 0 1px rgba(255,255,255,0.35), $shadow1; }
+button.bz-btn.primary:hover { background: $accentHover; }
+button.bz-btn.primary:active { background: $accentPressed; }
+button.bz-btn.primary:disabled { background: $accentSoft; color: $textDisabled; box-shadow: none; }
+button.bz-btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: $text2; }
+button.bz-btn.ghost:hover { background: $fillHover; color: $text; }
+button.bz-btn.ghost:active { background: $fillPressed; }
+button.bz-btn.danger { background: $dangerSoft; color: $danger; border-color: transparent; box-shadow: none; }
+button.bz-btn.danger:hover { background: $dangerSolid; color: $onDanger; }
+button.bz-btn.danger-solid { background: $dangerSolid; color: $onDanger; border-color: transparent; font-weight: 600; }
+button.bz-btn.danger-solid:hover { background: $danger; }
+button.bz-btn.small { min-height: $controlSm_b; padding: 0 10px; font-size: $t_callout; border-radius: $r_sm; }
+button.bz-btn.large { min-height: $controlLg_b; padding: 0 18px; font-size: $t_title3; border-radius: 10px; }
+menubutton.bz-btn > button { min-height: $controlMd_b; padding: 0 14px; border-radius: $r_md;
+  border: 1px solid $borderStrong; background: $surface2; color: $text; font-weight: 500; box-shadow: $shadow1; }
+menubutton.bz-btn > button:hover { background: $surface3; }
+
+/* Plain clickable things (rows, crumbs, avatars) without Adwaita's button look. */
+button.bz-plain { background: none; border: none; box-shadow: none; padding: 0; min-height: 0; min-width: 0;
+  outline-color: $focusRing; }
+button.bz-plain:hover, button.bz-plain:active, button.bz-plain:checked { background: none; }
+menubutton.bz-plain > button { background: none; border: none; box-shadow: none; padding: 0; min-height: 0;
+  min-width: 0; }
+menubutton.bz-plain > button:hover, menubutton.bz-plain > button:checked { background: none; }
+
+/* ---- Liquid Glass, without the blur GTK can't do -------------------------- */
+.bz-glass { background-color: $glassSolid; border: 1px solid $glassBorder;
+  box-shadow: inset 0 1px $glassHighlight, $shadow2; color: $text; }
+.bz-capsule { border-radius: $r_pill; }
+.bz-r-xl { border-radius: $r_xl; }
+.bz-r-xxl { border-radius: $r_xxl; }
+button.bz-glass-button { min-width: $controlMd_b; min-height: $controlMd_b; padding: 0; border-radius: $r_pill;
+  background-color: $glassSolid; border: 1px solid $glassBorder; box-shadow: inset 0 1px $glassHighlight, $shadow1;
+  color: $text; }
+button.bz-glass-button:hover { background-image: linear-gradient($fillHover, $fillHover); }
+button.bz-glass-button:active, button.bz-glass-button:checked { background-image: linear-gradient($fillPressed, $fillPressed); }
+button.bz-glass-button:disabled { color: $textDisabled; }
+menubutton.bz-glass-button > button { min-width: $controlMd_b; min-height: $controlMd_b; padding: 0;
+  border-radius: $r_pill; background-color: $glassSolid; border: 1px solid $glassBorder;
+  box-shadow: inset 0 1px $glassHighlight, $shadow1; color: $text; }
+menubutton.bz-glass-button > button:hover { background-image: linear-gradient($fillHover, $fillHover); }
+menubutton.bz-glass-button.wide > button { min-width: 32px; min-height: $controlSm_b; padding: 0 $s1; }
+.bz-glass-pill { padding: 0; border-radius: $r_pill; background-color: $glassSolid; border: 1px solid $glassBorder;
+  box-shadow: inset 0 1px $glassHighlight, $shadow1; }
+.bz-glass-pill button { min-height: $controlSm; min-width: $controlMd; padding: 0; border: none; box-shadow: none;
+  background: none; color: $text; border-radius: $r_pill; }
+.bz-glass-pill button:hover { background: $fillHover; }
+.bz-glass-pill button:disabled { color: $textDisabled; background: none; }
+.bz-glass-pill .bz-pill-divider { background: $borderStrong; min-width: 1px; min-height: $s3; }
+
+/* ---- Fields --------------------------------------------------------------- */
+entry.bz-field, spinbutton.bz-field, passwordentry.bz-field { min-height: $controlMd_b; padding: 0 10px;
+  border-radius: $r_md; border: 1px solid $borderStrong; background: $field; color: $text; box-shadow: none;
+  outline: none; font-size: $t_body; }
+entry.bz-field:focus-within, passwordentry.bz-field:focus-within { border-color: $accent; box-shadow: 0 0 0 3px $focusRing; }
+entry.bz-field.mono, entry.bz-field.mono text { font-family: $font_mono; font-size: $t_mono; }
+entry.bz-field text placeholder, passwordentry.bz-field text placeholder { color: $text3; }
+entry.bz-search { min-height: $controlSm_b; border-radius: $r_pill; background: $fillHover; border: 1px solid transparent;
+  box-shadow: none; padding: 0 10px; font-size: $t_callout; color: $text; outline: none; }
+entry.bz-search:focus-within { border-color: $accent; box-shadow: 0 0 0 3px $focusRing; }
+entry.bz-search image { color: $text3; }
+entry.bz-rename { min-height: 20px; padding: 0 $s1; border-radius: $r_xs; border: 1px solid $accent;
+  background: $field; color: $text; box-shadow: 0 0 0 3px $focusRing; font-size: $t_body; }
+dropdown.bz-field > button { min-height: $controlMd_b; padding: 0 10px; border-radius: $r_md;
+  border: 1px solid $borderStrong; background: $field; color: $text; box-shadow: none; }
+
+/* ---- Choices -------------------------------------------------------------- */
+checkbutton { color: $text; }
+checkbutton check { min-width: 13px; min-height: 13px; border-radius: $r_xs; border: 1.5px solid $borderStrong;
+  background: $field; color: $onAccent; box-shadow: none; }
+checkbutton check:checked { background: $accent; border-color: $accent; color: $onAccent; }
+checkbutton:focus-visible check { box-shadow: 0 0 0 3px $focusRing; }
+switch { background: $fillTrack; border-radius: $r_pill; padding: 0; border: none; box-shadow: none; }
+switch:checked { background: $accent; }
+switch > slider { min-width: 16px; min-height: 16px; margin: 2px; border-radius: $r_pill; background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3); border: none; }
+
+.bz-segmented { padding: $s05; border-radius: $r_md; background: $fillPressed; }
+.bz-segmented > button { min-height: 26px; min-width: $s8; padding: 0 $s3; border-radius: $r_sm; border: none;
+  background: transparent; box-shadow: none; color: $text2; font-size: $t_callout; font-weight: 500; }
+.bz-segmented > button.icon { padding: 0 $s2; }
+.bz-segmented > button:hover { color: $text; }
+.bz-segmented > button:checked { background: $segmentOn; color: $text; box-shadow: $shadow1; }
+
+progressbar.bz-progress > trough { min-height: 6px; min-width: 0; border-radius: $r_pill; background: $fillTrack; border: none; }
+progressbar.bz-progress > trough > progress { min-height: 6px; border-radius: $r_pill; background: $accent; border: none; }
+progressbar.bz-progress.success > trough > progress { background: $success; }
+
+/* ---- Badges, tiles, avatars ----------------------------------------------- */
+.bz-badge { padding: 0 $s2; min-height: $s5; border-radius: $r_sm; background: $fillPressed; color: $text2;
+  font-size: $t_caption; font-weight: 600; }
+.bz-badge.mono { font-family: $font_mono; background: transparent; border: 1px solid $borderStrong; }
+.bz-badge.accent { background: $accentSoft; color: $accentText; }
+.bz-icon-tile { min-width: $avatar; min-height: $avatar; border-radius: $r_md; }
+.bz-tint-accent { background: $accentSoft; color: $accentText; }
+.bz-tint-success { background: $successSoft; color: $success; }
+.bz-tint-danger { background: $dangerSoft; color: $danger; }
+.bz-tint-warning { background: $warningSoft; color: $warning; }
+.bz-tint-info { background: $infoSoft; color: $info; }
+.bz-tint-neutral { background: $fillPressed; color: $text3; }
+.bz-avatar { border: 1px solid $border; color: $onAccent; font-weight: 700; }
+.bz-avatar.r-sm { border-radius: $r_sm; } .bz-avatar.r-md { border-radius: $r_md; } .bz-avatar.r-lg { border-radius: $r_lg; }
+.bz-label-amber { background-color: $label_amber; } .bz-label-coral { background-color: $label_coral; }
+.bz-label-pink { background-color: $label_pink; } .bz-label-violet { background-color: $label_violet; }
+.bz-label-blue { background-color: $label_blue; } .bz-label-teal { background-color: $label_teal; }
+.bz-label-green { background-color: $label_green; } .bz-label-graphite { background-color: $label_graphite; }
+.bz-on-accent { color: $onAccent; }
+
+/* ---- Pane header ---------------------------------------------------------- */
+.bz-pane { background-color: $bgContent; }
+.bz-pane-header { background-color: $bgWindow; }
+.bz-edge { min-height: 1px; background-color: $separator; }
+.bz-edge.active { min-height: 2px; background-color: $accent; }
+.bz-edge-progress { min-height: 2px; background-color: $fillTrack; }
+.bz-edge-progress > .bar { min-height: 2px; background-color: $accent; border-radius: $r_pill; }
+.bz-favorites { padding: $s05; }
+button.bz-fav { min-height: 26px; padding: 0 $s3; border-radius: $r_pill; border: none; box-shadow: none;
+  background: transparent; color: $text2; font-size: $t_callout; }
+button.bz-fav.compact { padding: 0 $s2; }
+button.bz-fav:hover { color: $text; }
+button.bz-fav.on { background: $fillPressed; color: $text; font-weight: 600; }
+.bz-server-chip { min-height: $controlMd_b; padding: 0 $s4 0 6px; }
+button.bz-crumb { min-height: $controlSm; padding: 0 6px; border-radius: $r_sm; border: none; box-shadow: none;
+  background: transparent; color: $text2; font-size: $t_callout; font-weight: 400; }
+button.bz-crumb:hover { background: $fillHover; color: $text; }
+menubutton.bz-crumb > button { min-height: $controlSm; padding: 0 6px; border-radius: $r_sm; border: none; box-shadow: none;
+  background: transparent; color: $text; font-size: $t_callout; font-weight: 600; }
+menubutton.bz-crumb > button:hover { background: $fillHover; }
+.bz-crumb-chevron { color: $text3; }
+button.bz-root { min-width: $hitMin; min-height: $hitMin; padding: 0; border: none; box-shadow: none; background: none; color: $text2; }
+button.bz-root:hover { color: $text; }
+.bz-statusbar { min-height: $statusbarHeight; padding: 0 14px; font-size: $t_caption; font-weight: $w_caption;
+  color: $text2; border-top: 1px solid $separator; background-color: $bgContent; }
+
+/* ---- File list (.bz-table) ------------------------------------------------ */
+columnview.bz-files { background: transparent; color: $text; font-size: $t_body; }
+columnview.bz-files > header { padding: 0 $s2; background: transparent; box-shadow: none; border-bottom: 1px solid $separator; }
+columnview.bz-files > header > button { min-height: $rowCompact; padding: 0 $s2; background: none; border: none;
+  box-shadow: none; color: $text; font-size: $t_body; font-weight: 400; border-radius: 0; }
+columnview.bz-files > header > button + button { box-shadow: inset 1px 0 $separator; }
+columnview.bz-files > header > button:hover { color: $text; background: $fillHover; }
+columnview.bz-files > header > button sort-indicator { color: $text3; }
+columnview.bz-files > listview { background: transparent; padding: $s1 $s2; }
+columnview.bz-files > listview > row { min-height: $rowRegular; padding: 0; border-radius: $r_sm; background: none;
+  border: none; color: $text; box-shadow: inset 0 -1px $separator; }
+columnview.bz-files > listview > row:selected { box-shadow: none; }
+columnview.bz-files > listview > row:selected { background-color: $selectionInactive; }
+columnview.bz-files:focus-within > listview > row:selected { background-color: $selection; }
+columnview.bz-files > listview > row > cell { padding: 0 $s2; border: none; }
+columnview.bz-files > listview > row:selected label { color: $text; }
+button.bz-disclosure { min-width: $s3; min-height: $iconMd; padding: 0; border: none; background: none;
+  box-shadow: none; color: $text2; }
+.bz-drop-row { background-color: $selection; border-radius: $r_sm; }
+
+/* ---- Columns (Miller) ----------------------------------------------------- */
+.bz-column listview { background: transparent; padding: $s2 0 $s2 $s2; }
+.bz-column listview > row { min-height: $rowRegular; padding: 0 $s2; margin-bottom: 1px; border-radius: $r_sm;
+  background: none; color: $text; }
+.bz-column listview > row:hover { background-color: $fillHover; }
+.bz-column listview > row:selected { background-color: $selectionInactive; color: $text; }
+.bz-column:focus-within listview > row:selected { background-color: $selection; }
+.bz-column-divider { background-color: $fillHover; border-radius: 6px; min-width: 13px; margin: 3px 1px 3px 0; }
+.bz-column-grip { color: $text3; min-height: $controlSm; }
+.bz-column-grip > .line { background-color: $text3; min-width: 1px; min-height: 7px; }
+.bz-chevron { color: $text3; }
+.bz-chevron.open { color: $text2; }
+
+/* ---- Icons ---------------------------------------------------------------- */
+gridview.bz-icons { background: transparent; padding: $s4; }
+gridview.bz-icons > child { padding: 0; margin: 0 0 $s3 0; background: none; border-radius: $r_md; outline-offset: -2px; }
+gridview.bz-icons > child:selected { background: none; }
+.bz-tile-icon { padding: $s1; border-radius: $r_md; }
+gridview.bz-icons > child:selected .bz-tile-icon { background-color: $selectionInactive; }
+.bz-tile-name { padding: 1px 6px; border-radius: $r_xs; font-size: $t_callout; color: $text; }
+gridview.bz-icons > child:selected .bz-tile-name { background-color: $accent; color: $onAccent; }
+
+/* ---- Servers -------------------------------------------------------------- */
+flowbox.bz-server-grid { padding: $s4 $s5; }
+flowbox.bz-server-grid > flowboxchild { padding: 0; margin: 0; background: none; border-radius: $r_lg; outline-offset: 2px; }
+.bz-card { padding: $s4 $s3; border-radius: $r_lg; background-color: $surface1; border: 1px solid $border;
+  transition: background-color $fast; }
+.bz-card:hover { background-color: $surface2; }
+.bz-card.selected { background-color: $selection; border-color: $accent; }
+list.bz-server-list { background: transparent; padding: $s2 $s3; }
+list.bz-server-list > row { padding: 0; margin-bottom: $s05; background: none; border-radius: $r_md; }
+.bz-list-row { min-height: $rowTwoLine; padding: $s2 $s3; border-radius: $r_md; }
+.bz-list-row:hover { background-color: $fillHover; }
+.bz-list-row.selected { background-color: $selection; }
+button.bz-protocol-tile { min-height: 82px; padding: $s1 0; border-radius: $r_md; background: $fillHover;
+  border: 1.5px solid transparent; box-shadow: none; color: $text2; }
+button.bz-protocol-tile:hover { background: $fillPressed; }
+button.bz-protocol-tile.selected { background: $selection; border-color: $accent; color: $text; }
+button.bz-swatch { min-width: 24px; min-height: $hitMin; padding: 0; border: none; background: none; box-shadow: none; }
+.bz-swatch-dot { min-width: $iconSm; min-height: $iconSm; border-radius: $r_pill; border: 1px solid $border; }
+.bz-swatch-ring { border-radius: $r_pill; padding: $s05; border: 1.5px solid transparent; }
+.bz-swatch-ring.on { border-color: $text; }
+
+/* ---- Forms ---------------------------------------------------------------- */
+.bz-form-group { background-color: $surface1; border: 1px solid $border; border-radius: $r_lg; }
+.bz-form-row { min-height: $rowComfortable; padding: $s1 14px; border-top: 1px solid $separator; }
+.bz-form-row.first { border-top-width: 0; }
+.bz-form-label { font-size: $t_body; font-weight: 500; color: $text2; }
+
+/* ---- Sheets, alerts, toasts ----------------------------------------------- */
+dialog.bz-sheet floating-sheet, dialog.bz-sheet sheet { background-color: $surface1; border-radius: $r_xxl; }
+.bz-sheet-body { background-color: $surface1; }
+.bz-sheet-footer { background-color: $bgWindow; border-top: 1px solid $separator; padding: 14px $s5; }
+.bz-scrim { background-color: $scrim; }
+.bz-alert { background-color: $surface1; border: 1px solid $border; border-radius: $r_xxl; box-shadow: $shadow3;
+  padding: $s6 $s5 $s4 $s5; }
+.bz-alert-icon { min-width: $avatarLarge; min-height: $avatarLarge; border-radius: $r_pill; }
+.bz-namebox { background-color: $fillPressed; border-radius: $r_md; padding: $s2 $s3; }
+.bz-hud-card { padding: $s3 14px; border-radius: $r_xl; }
+button.bz-hud-close { min-width: $hitMin; min-height: $hitMin; padding: 0; border-radius: $r_pill; border: none;
+  background: $fillPressed; box-shadow: none; color: $text2; }
+button.bz-close { min-width: $hitMin; min-height: $hitMin; padding: 0; border: none; background: none; box-shadow: none; color: $text3; }
+button.bz-close:hover { color: $text; }
+.bz-connecting { background-color: $glassBg; }
+.bz-connecting-card { padding: $s6 $s8; border-radius: $r_xxl; }
+.bz-pulse { border: 2px solid $accent; border-radius: $r_lg; min-width: $s16; min-height: $s16; }
+.bz-drop-banner { background-color: $accentSoft; border: 2px solid $accent; border-radius: $r_lg; margin: $s2; }
+.bz-drop-label { padding: $s2 $s4; border-radius: $r_pill; font-size: $t_headline; font-weight: $w_headline; }
+.bz-empty-icon { color: $text3; }
+
+/* ---- Popovers and menus ---------------------------------------------------- */
+popover > contents { background-color: $glassSolid; border: 1px solid $glassBorder; border-radius: $r_lg;
+  box-shadow: $shadow2; color: $text; }
+popover > arrow { background-color: $glassSolid; border: 1px solid $glassBorder; }
+popover.menu > contents { padding: $s1; }
+popover.menu modelbutton { min-height: $controlSm; padding: 0 $s2; border-radius: $r_sm; color: $text; }
+popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover.menu modelbutton:focus-visible {
+  background-color: $accent; color: $onAccent; }
+popover.menu modelbutton accelerator { color: $text3; }
+popover.menu modelbutton:hover accelerator, popover.menu modelbutton:selected accelerator { color: $onAccent; }
+popover.menu modelbutton.destructive { color: $danger; }
+popover.menu separator { background-color: $separator; margin: $s1 $s2; }
+popover.bz-activity > contents { padding: 0; background-color: $surface1; }
+.bz-activity-row { padding: $s3 $s4; }
+
+/* ---- Inspector, preferences, about ---------------------------------------- */
+.bz-inspector { background-color: $bgContent; border-left: 1px solid $separator; }
+paned.bz-split > separator { background-color: $separator; min-width: 1px; background-image: none; }
+.bz-appearance-card { border-radius: $r_md; border: 1px solid $borderStrong; }
+.bz-appearance-card.on { border: 2px solid $accent; box-shadow: 0 0 0 3px $focusRing; }
+.bz-version-badge { padding: 0 $s2; min-height: $s5; border-radius: $r_sm; background-color: $accentSoft; color: $accentText; }
+viewswitcher.bz-tabs button { border-radius: $r_md; }
+viewswitcher.bz-tabs button:checked { background-color: $fillPressed; color: $text; }
+
+/* ---- Motion --------------------------------------------------------------- */
+@keyframes bz-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.55); opacity: 0; } }
+.bz-pulse { animation: bz-pulse 1400ms cubic-bezier(.2,0,0,1) infinite; }
+.bz-pulse.late { animation-delay: 700ms; }

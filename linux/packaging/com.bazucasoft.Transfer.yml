@@ -1,0 +1,42 @@
+# Bazuca Transfer as a Flatpak bundle for the GitHub releases (it updates itself from them); Flathub: packaging/flathub.
+#   flatpak-builder --user --install --install-deps-from=flathub build/flatpak packaging/com.bazucasoft.Transfer.yml
+# (from linux/; `make flatpak` also makes the bundle the GitHub releases carry).
+app-id: com.bazucasoft.Transfer
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: bazuca-transfer
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Like the Mac app, it browses and transfers any folder you can reach, and the file manager drops files in.
+  - --filesystem=host
+  # SSH keys through ssh-agent, and ~/.ssh (known_hosts, id_*) through the filesystem access above.
+  - --socket=ssh-auth
+  # The updater installs the new bundle with the host's flatpak, then starts the app again.
+  - --talk-name=org.freedesktop.Flatpak
+  # The number of running transfers on the launcher icon (Ubuntu Dock, Dash to Dock, Plasma).
+  - --talk-name=com.canonical.Unity
+modules:
+  - python3-deps.json
+  - name: bazuca-transfer
+    buildsystem: simple
+    build-commands:
+      - make -C linux install PREFIX=/app KIT="$PWD/kit" CHANNEL=flatpak
+      - install -Dm644 kit/Polvora/Fonts/*.ttf -t /app/share/fonts/bazuca-transfer
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .build
+          - .swiftpm
+          - build.noindex
+          - linux/build
+          - linux/.flatpak-builder
+      - type: git
+        url: https://github.com/BazucaSoft/bazuca-kit.git
+        tag: 1.0.1
+        dest: kit
